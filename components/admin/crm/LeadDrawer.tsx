@@ -15,7 +15,7 @@ import {
   statusDot,
   statusTone,
 } from "@/lib/crm";
-import type { Activity, Lead, Profile, Template } from "@/lib/crm-types";
+import type { Activity, Lead, NpsRecord, Profile, Template } from "@/lib/crm-types";
 import Attachments from "./Attachments";
 import AiAssistant from "./AiAssistant";
 
@@ -54,6 +54,10 @@ export default function LeadDrawer({
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [nps, setNps] = useState<NpsRecord | null>(null);
+  const [npsBusy, setNpsBusy] = useState(false);
+  const [npsValor, setNpsValor] = useState("");
+  const [npsComentario, setNpsComentario] = useState("");
 
   const [form, setForm] = useState({
     nombre: lead.nombre ?? "",
@@ -130,6 +134,22 @@ export default function LeadDrawer({
       alive = false;
     };
   }, [lead.company_id, loadActivities, supabase]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const { data } = await supabase
+        .from("crm_nps")
+        .select("*")
+        .eq("lead_id", lead.id)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (alive) setNps((data as NpsRecord[])[0] ?? null);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [lead.id, supabase]);
 
   async function save(extra?: Partial<typeof form>) {
     if (!canWrite) {
@@ -247,6 +267,64 @@ export default function LeadDrawer({
     onToast("Tarea creada.");
     await loadActivities();
     await onChanged();
+  }
+
+  async function sendNps() {
+    if (!canWrite) {
+      onToast("Tu perfil es de solo lectura.", "error");
+      return;
+    }
+    setNpsBusy(true);
+    try {
+      const res = await fetch("/api/crm/nps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadId: lead.id }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Error al enviar el NPS");
+      setNps(json.nps);
+      onToast("Encuesta NPS enviada al lead.");
+    } catch (e) {
+      onToast(
+        `Error del NPS: ${e instanceof Error ? e.message : "error"}`,
+        "error"
+      );
+    } finally {
+      setNpsBusy(false);
+    }
+  }
+
+  async function respondNps() {
+    if (!canWrite) {
+      onToast("Tu perfil es de solo lectura.", "error");
+      return;
+    }
+    const valor = Number(npsValor);
+    if (Number.isNaN(valor) || valor < 0 || valor > 10) {
+      onToast("Selecciona una puntuación entre 0 y 10.", "error");
+      return;
+    }
+    setNpsBusy(true);
+    try {
+      const res = await fetch("/api/crm/nps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadId: lead.id, valor, comentario: npsComentario }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Error al guardar la respuesta");
+      setNps(json.nps);
+      setNpsComentario("");
+      onToast("Respuesta NPS registrada.");
+    } catch (e) {
+      onToast(
+        `Error del NPS: ${e instanceof Error ? e.message : "error"}`,
+        "error"
+      );
+    } finally {
+      setNpsBusy(false);
+    }
   }
 
   const score = Number(lead.score) || 0;
@@ -594,6 +672,84 @@ export default function LeadDrawer({
             canWrite={canWrite}
             onToast={onToast}
           />
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Encuesta NPS · post-reserva
+              </h3>
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
+                  nps?.estado === "respondido"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : nps?.estado === "enviado"
+                      ? "border-sky-200 bg-sky-50 text-sky-700"
+                      : "border-slate-200 bg-slate-50 text-slate-500"
+                }`}
+              >
+                {nps?.estado ?? "no enviada"}
+              </span>
+            </div>
+
+            {lead.estado === "Reserva confirmada" ? (
+              <button
+                type="button"
+                onClick={() => void sendNps()}
+                disabled={npsBusy || !canWrite}
+                className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-50"
+              >
+                {npsBusy ? "…" : "📝 Enviar encuesta NPS"}
+              </button>
+            ) : (
+              <p className="text-xs text-slate-400">
+                La encuesta NPS se activa cuando el lead confirma la reserva.
+              </p>
+            )}
+
+            {nps?.estado === "respondido" && nps.valor != null && (
+              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm">
+                <p className="font-semibold text-emerald-800">
+                  NPS {nps.valor}/10
+                </p>
+                {nps.comentario ? (
+                  <p className="mt-1 text-xs text-emerald-700">{nps.comentario}</p>
+                ) : null}
+              </div>
+            )}
+
+            {canWrite && lead.estado === "Reserva confirmada" && nps?.estado !== "respondido" && (
+              <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={npsValor}
+                    onChange={(e) => setNpsValor(e.target.value)}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-ocean-500 focus:outline-none"
+                  >
+                    <option value="">Puntuación…</option>
+                    {Array.from({ length: 11 }, (_, i) => i).map((i) => (
+                      <option key={i} value={String(i)}>
+                        {i} · {"★".repeat(i) + "☆".repeat(Math.max(0, 10 - i))}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-ocean-500 focus:outline-none"
+                    placeholder="Comentario (opcional)"
+                    value={npsComentario}
+                    onChange={(e) => setNpsComentario(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void respondNps()}
+                  disabled={npsBusy || !canWrite}
+                  className="rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50 sm:px-4"
+                >
+                  Guardar respuesta
+                </button>
+              </div>
+            )}
+          </section>
 
           <Attachments
             companyId={lead.company_id}

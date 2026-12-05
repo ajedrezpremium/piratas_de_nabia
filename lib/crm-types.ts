@@ -121,6 +121,17 @@ export interface AiDraft {
   created_at: string;
 }
 
+export interface NpsRecord {
+  id: string;
+  company_id: string | null;
+  lead_id: string;
+  estado: "enviado" | "respondido" | "omitido";
+  valor: number | null;
+  comentario: string | null;
+  created_at: string;
+  responded_at: string | null;
+}
+
 export interface Template {
   id: string;
   company_id: string | null;

@@ -263,6 +263,11 @@ export default function AdminDashboard({
     const leadValue = scopedLeads
       .filter((l) => !["Cerrado", "Perdido"].includes(l.estado))
       .reduce((sum, l) => sum + (Number(l.valor) || 0), 0);
+    const staleQuotes = scopedLeads.filter(
+      (l) =>
+        l.estado === "Presupuesto" &&
+        Date.now() - new Date(l.updated_at || l.created_at).getTime() > 7 * 86400000
+    );
 
     return {
       open: open.length,
@@ -275,6 +280,7 @@ export default function AdminDashboard({
       staleLeads: slaLeads.length,
       confirmed: confirmed.length,
       myLeads: myLeads.length,
+      staleQuotes: staleQuotes.length,
       todayTasks: [...overdue, ...dueToday].slice(0, 8),
       urgentLeads: newLeads.slice(0, 8),
     };
@@ -709,6 +715,13 @@ ON CONFLICT DO NOTHING;`}
               >
                 Ver leads →
               </button>
+            </div>
+          )}
+
+          {kpis.staleQuotes > 0 && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <strong>{kpis.staleQuotes}</strong> leads en presupuesto llevan más de 7
+              días sin avance. Prioridad de recuperación comercial.
             </div>
           )}
 
