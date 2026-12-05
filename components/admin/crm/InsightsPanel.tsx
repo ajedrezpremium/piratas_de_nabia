@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { formatMoney, normalize } from "@/lib/crm";
+import AudioReport from "@/components/AudioReport";
 import type { Company, Lead, Task } from "@/lib/crm-types";
 
 interface Props {
@@ -175,14 +176,17 @@ export default function InsightsPanel({ leads, tasks, companies, companyFilter }
               agente. Cron automatico a las 08:00.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void generateReport()}
-            disabled={reportBusy}
-            className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-50"
-          >
-            {reportBusy ? "Generando…" : "📄 Generar informe de hoy"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void generateReport()}
+              disabled={reportBusy}
+              className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-50"
+            >
+              {reportBusy ? "Generando…" : "📄 Generar informe de hoy"}
+            </button>
+            {report ? <AudioReport text={report} lang="es-ES" gender="female" /> : null}
+          </div>
         </div>
         {report ? (
           <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-white p-4 text-xs leading-relaxed text-slate-700">
