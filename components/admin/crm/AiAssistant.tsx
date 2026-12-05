@@ -71,6 +71,34 @@ export default function AiAssistant({ lead, canWrite, onToast }: Props) {
     }
   }
 
+  async function generateRecovery() {
+    if (!canWrite) {
+      onToast("Tu perfil es de solo lectura.", "error");
+      return;
+    }
+    setGenerating(true);
+    try {
+      const res = await fetch("/api/crm/recover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadId: lead.id, idioma, canal }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Error al redactar la recuperacion");
+      setContent(json.draft?.contenido ?? content);
+      setDraftId(json.draft?.id ?? null);
+      setGenerating(false);
+      await loadDrafts();
+      onToast("Recordatorio de recuperacion redactado.");
+    } catch (e) {
+      setGenerating(false);
+      onToast(
+        `Error redactando recuperacion: ${e instanceof Error ? e.message : "error"}`,
+        "error"
+      );
+    }
+  }
+
   async function saveDraft() {
     if (!canWrite) {
       onToast("Tu perfil es de solo lectura.", "error");
@@ -214,6 +242,17 @@ export default function AiAssistant({ lead, canWrite, onToast }: Props) {
       >
         <span>{generating ? "🤖 Redactando…" : "🤖 Generar respuesta con el agente"}</span>
       </button>
+
+      {lead.estado === "Presupuesto" && (
+        <button
+          type="button"
+          onClick={() => void generateRecovery()}
+          disabled={!canWrite || generating}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-teal-400/60 bg-teal-400/10 px-4 py-2.5 text-sm font-semibold text-teal-700 transition-colors hover:bg-teal-400/20 disabled:opacity-50"
+        >
+          <span>{generating ? "🤖 Redactando…" : "🤖 Redactar recordatorio de recuperación"}</span>
+        </button>
+      )}
 
       {content ? (
         <div className="mt-3 space-y-2">

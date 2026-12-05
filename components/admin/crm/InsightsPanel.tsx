@@ -48,6 +48,22 @@ export default function InsightsPanel({ leads, tasks, companies, companyFilter }
     }
   }
 
+  async function anotarReactivacion(lead: Lead) {
+    const res = await fetch("/api/crm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        cliente: lead.nombre ?? "Cliente recurrente",
+        proyecto: `Reactivación · ${lead.ruta_interes ?? ""}`,
+        proxima_accion: "Enviar oferta de repetición",
+        valor: lead.valor ?? "",
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || "Error al crear la tarea");
+    window.alert(`Tarea de reactivación anotada para ${lead.nombre ?? "cliente"}.`);
+  }
+
   const scoped = useMemo(
     () => (companyFilter === "all" ? leads : leads.filter((l) => l.company_id === companyFilter)),
     [leads, companyFilter]
@@ -143,6 +159,7 @@ export default function InsightsPanel({ leads, tasks, companies, companyFilter }
     };
   }, [scoped, scopedTasks]);
 
+  const recurrentes = scoped.filter((l) => l.estado === "Cerrado").slice(0, 10);
   const maxMonth = Math.max(1, ...data.months.map((m) => m.leads));
   const maxOrigin = Math.max(1, ...data.byOrigin.map(([, n]) => n));
   const maxRoute = Math.max(1, ...data.byRoute.map(([, n]) => n));
@@ -175,6 +192,38 @@ export default function InsightsPanel({ leads, tasks, companies, companyFilter }
           <p className="mt-3 text-xs text-slate-400">
             Sin informe todavia. Generalo con un clic o espera al cron de las 08:00.
           </p>
+        )}
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+          Clientes recurrentes
+        </h3>
+        <p className="mb-2 text-xs text-slate-400">
+          Leads cerrados (clientes previos) con acción de reactivación comercial.
+        </p>
+        {recurrentes.length === 0 ? (
+          <p className="text-xs text-slate-400">Sin clientes cerrados todavía.</p>
+        ) : (
+          <ul className="space-y-1">
+            {recurrentes.map((l) => (
+              <li key={l.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-1.5 text-xs">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-slate-700">{l.nombre || "Cliente"}</p>
+                  <p className="truncate text-slate-400">
+                    {l.ruta_interes || "Ruta"} · {formatMoney(l.valor)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void anotarReactivacion(l)}
+                  className="shrink-0 rounded-lg border border-gold-400/60 bg-gold-400/10 px-2.5 py-1 text-[10px] font-semibold text-gold-600 hover:bg-gold-400/20"
+                >
+                  🎁 Anotar reactivación
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
