@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { chatCompletion } from "@/lib/openrouter";
+import { chatCompletion, freeLlmConfigured } from "@/lib/free-llm";
 import { SYSTEM_PROMPT } from "@/lib/knowledge";
 import { supabase } from "@/lib/supabase";
 
@@ -39,9 +39,9 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!process.env.OPENROUTER_API_KEY) {
+    if (!freeLlmConfigured()) {
       return NextResponse.json(
-        { error: "OpenRouter no está configurado. Revisa las variables de entorno." },
+        { error: "No hay ningún proveedor IA configurado. Revisa las variables de entorno (OPENROUTER_API_KEY, GROQ_API_KEY, COHERE_API_KEY…)." },
         { status: 500 }
       );
     }

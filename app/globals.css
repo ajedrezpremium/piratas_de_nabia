@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+@keyframes heroZoom {
+  from {
+    transform: scale(1.03);
+  }
+  to {
+    transform: scale(1.14);
+  }
+}
+
 @theme {
   --color-navy-900: #0a1628;
   --color-navy-800: #0f1f3a;

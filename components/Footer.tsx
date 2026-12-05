@@ -43,6 +43,7 @@ export default function Footer() {
               <a href="https://www.piratasdenabia.com/puntos-de-venta/" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-gold-400">Puntos de venta</a>
               <a href="https://www.piratasdenabia.com/preguntas-frecuentes/" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-gold-400">FAQs</a>
               <a href="https://www.piratasdenabia.com/blog/" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-gold-400">Blog</a>
+              <a href="/login" className="transition-colors hover:text-gold-400">Acceso CRM</a>
             </div>
           </div>
 
@@ -69,6 +70,18 @@ export default function Footer() {
 
         <div className="mt-12 border-t border-white/10 pt-8 text-center text-xs text-white/30">
           &copy; {new Date().getFullYear()} Naviera Illa de Ons S.L. &bull; Todos los derechos reservados
+          <span className="mt-2 block text-white/20">
+            Foto de portada:{" "}
+            <a
+              href="https://commons.wikimedia.org/wiki/File:Las_Islas_C%C3%ADes.jpg"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-white/20 underline-offset-2 hover:text-white/40"
+            >
+              Luis Cayola
+            </a>{" "}
+            · Wikimedia Commons · CC BY-SA 4.0
+          </span>
         </div>
       </div>
     </footer>

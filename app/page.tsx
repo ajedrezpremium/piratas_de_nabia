@@ -3,6 +3,7 @@ import Hero from "@/components/Hero";
 import Destinos from "@/components/Destinos";
 import Flota from "@/components/Flota";
 import Blog from "@/components/Blog";
+import LeadForm from "@/components/LeadForm";
 import Footer from "@/components/Footer";
 import Chatbot from "@/components/Chatbot";
 
@@ -14,6 +15,7 @@ export default function Home() {
       <Destinos />
       <Flota />
       <Blog />
+      <LeadForm />
       <Footer />
       <Chatbot />
     </>
