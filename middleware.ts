@@ -32,9 +32,10 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const isAdminRoute = request.nextUrl.pathname.startsWith("/admin");
+  const isDocsRoute = request.nextUrl.pathname.startsWith("/docs");
   const isLoginRoute = request.nextUrl.pathname === "/login";
 
-  if (!user && isAdminRoute) {
+  if (!user && (isAdminRoute || isDocsRoute)) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/login";
     redirectUrl.searchParams.set("next", request.nextUrl.pathname);
@@ -49,5 +50,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/login"],
+  matcher: ["/admin/:path*", "/docs/:path*", "/login"],
 };
