@@ -110,6 +110,17 @@ export interface QuoteItem {
   orden: number;
 }
 
+export interface AiDraft {
+  id: string;
+  company_id: string | null;
+  lead_id: string;
+  canal: "email" | "whatsapp";
+  idioma: string;
+  contenido: string;
+  estado: "borrador" | "enviado" | "descartado";
+  created_at: string;
+}
+
 export interface Template {
   id: string;
   company_id: string | null;

@@ -17,6 +17,7 @@ import {
 } from "@/lib/crm";
 import type { Activity, Lead, Profile, Template } from "@/lib/crm-types";
 import Attachments from "./Attachments";
+import AiAssistant from "./AiAssistant";
 
 interface Props {
   lead: Lead;
@@ -586,6 +587,13 @@ export default function LeadDrawer({
               </div>
             </form>
           </section>
+
+          <AiAssistant
+            key={lead.id}
+            lead={lead}
+            canWrite={canWrite}
+            onToast={onToast}
+          />
 
           <Attachments
             companyId={lead.company_id}
