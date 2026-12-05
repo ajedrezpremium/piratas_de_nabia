@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import DarkModeToggle from "@/components/DarkModeToggle";
 
 const navLinks = [
   { label: "Islas Cíes", href: "https://www.piratasdenabia.com/islas-cies" },
@@ -61,6 +62,8 @@ export default function Navbar() {
             Comprar billetes
           </a>
         </div>
+
+        <DarkModeToggle />
 
         <button
           onClick={() => setOpen(!open)}

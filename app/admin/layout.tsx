@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import LogoutButton from "@/components/admin/LogoutButton";
+import DarkModeToggle from "@/components/DarkModeToggle";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +74,8 @@ export default async function AdminLayout({
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {children}
       </main>
+
+      <DarkModeToggle />
     </div>
   );
 }

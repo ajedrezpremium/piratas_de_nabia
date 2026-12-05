@@ -1,0 +1,23 @@
+{
+  "name": "Piratas de Nabia | Naviera oficial a Islas Cíes y Ons desde 1998",
+  "short_name": "Piratas de Nabia",
+  "description": "Naviera de referencia en las Rías Baixas. Billetes a Islas Cíes, Ons, San Simón y Ruta del Mejillón.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f0f9ff",
+  "theme_color": "#0a1628",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

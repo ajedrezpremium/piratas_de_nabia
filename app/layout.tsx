@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import PwaRegister from "@/components/PwaRegister";
+import DarkModeToggle from "@/components/DarkModeToggle";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://www.piratasdenabia.com";
@@ -76,6 +78,7 @@ export const metadata: Metadata = {
     shortcut: "/icon.svg",
     apple: "/icon.svg",
   },
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {
@@ -91,7 +94,9 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body className="min-h-screen bg-ocean-50 text-navy-900 antialiased">
+        <PwaRegister />
         {children}
+        <DarkModeToggle />
       </body>
     </html>
   );
