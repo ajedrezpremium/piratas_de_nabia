@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { formatMoney, normalize } from "@/lib/crm";
 import type { Company, Lead, Task } from "@/lib/crm-types";
 
@@ -26,6 +26,28 @@ function groupCount<T>(rows: T[], key: (row: T) => string) {
 }
 
 export default function InsightsPanel({ leads, tasks, companies, companyFilter }: Props) {
+  const [report, setReport] = useState<string | null>(null);
+  const [reportBusy, setReportBusy] = useState(false);
+
+  async function generateReport() {
+    setReportBusy(true);
+    try {
+      const res = await fetch("/api/crm/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fecha: new Date().toISOString().slice(0, 10) }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Error al generar el informe");
+      setReport(json.report);
+    } catch (e) {
+      setReport(null);
+      window.alert(`Error generando el informe diario: ${e instanceof Error ? e.message : "error"}`);
+    } finally {
+      setReportBusy(false);
+    }
+  }
+
   const scoped = useMemo(
     () => (companyFilter === "all" ? leads : leads.filter((l) => l.company_id === companyFilter)),
     [leads, companyFilter]
@@ -127,6 +149,35 @@ export default function InsightsPanel({ leads, tasks, companies, companyFilter }
 
   return (
     <div className="space-y-4">
+      <div className="rounded-2xl border border-gold-400/60 bg-gradient-to-br from-gold-400/10 to-transparent p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-navy-900">Informe diario IA</h2>
+            <p className="text-xs text-slate-500">
+              Resumen ejecutivo del dia (leads, tareas, pipeline y alertas) generado por el
+              agente. Cron automatico a las 08:00.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void generateReport()}
+            disabled={reportBusy}
+            className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-50"
+          >
+            {reportBusy ? "Generando…" : "📄 Generar informe de hoy"}
+          </button>
+        </div>
+        {report ? (
+          <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-white p-4 text-xs leading-relaxed text-slate-700">
+            {report}
+          </pre>
+        ) : (
+          <p className="mt-3 text-xs text-slate-400">
+            Sin informe todavia. Generalo con un clic o espera al cron de las 08:00.
+          </p>
+        )}
+      </div>
+
       <div>
         <h2 className="text-sm font-bold text-navy-900">Panel de dirección</h2>
         <p className="text-xs text-slate-500">
