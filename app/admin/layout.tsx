@@ -48,6 +48,12 @@ export default async function AdminLayout({
               <p className="text-[11px] capitalize text-white/40">{role}</p>
             </div>
             <Link
+              href="/admin/cuenta"
+              className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-medium text-white/70 transition-colors hover:border-white/30 hover:text-white"
+            >
+              Cuenta
+            </Link>
+            <Link
               href="/"
               className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-medium text-white/70 transition-colors hover:border-white/30 hover:text-white"
             >
