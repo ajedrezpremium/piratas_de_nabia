@@ -49,6 +49,8 @@ export default function QuotesPanel({
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [aiLeadId, setAiLeadId] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
 
   const [form, setForm] = useState({
     id: "",
@@ -155,6 +157,33 @@ export default function QuotesPanel({
     });
     setItems([{ ...EMPTY_ITEM }]);
     setOpen(true);
+  }
+
+  async function generateAiQuote() {
+    const leadId = aiLeadId || leads[0]?.id;
+    if (!leadId) {
+      onToast("Necesitas al menos un lead para generar la propuesta.", "error");
+      return;
+    }
+    setAiBusy(true);
+    try {
+      const res = await fetch("/api/crm/quote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadId }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Error al generar la propuesta");
+      onToast(`Propuesta IA creada: ${json.quote?.numero ?? ""}`);
+      await load();
+    } catch (e) {
+      onToast(
+        `Error generando la propuesta: ${e instanceof Error ? e.message : "error"}`,
+        "error"
+      );
+    } finally {
+      setAiBusy(false);
+    }
   }
 
   function editQuote(q: Quote) {
@@ -442,6 +471,39 @@ export default function QuotesPanel({
           </button>
         </div>
       </div>
+
+        <div className="rounded-2xl border border-gold-400/60 bg-gradient-to-br from-gold-400/10 to-transparent p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-navy-900">Propuesta IA · presupuesto y itinerario</h3>
+              <p className="text-xs text-slate-500">
+                Genera una propuesta comercial completa (itinerario + servicios) para un lead en un clic.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={aiLeadId}
+                onChange={(e) => setAiLeadId(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-ocean-500 focus:outline-none"
+              >
+                <option value="">Selecciona lead…</option>
+                {leads.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.nombre || "Sin nombre"} · {l.ruta_interes || "ruta"}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => void generateAiQuote()}
+                disabled={aiBusy || !aiLeadId}
+                className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-50"
+              >
+                {aiBusy ? "🤖 Generando…" : "🤖 Generar propuesta IA"}
+              </button>
+            </div>
+          </div>
+        </div>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full min-w-[860px] text-left text-sm">
