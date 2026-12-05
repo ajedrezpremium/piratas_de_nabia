@@ -1,54 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import {
+  ESTADOS,
+  RUTAS,
+  formatDate,
+  formatMoney,
+  normalize,
+  statusTone,
+} from "@/lib/crm";
+import type { Company, Contact, Lead, Profile, Task } from "@/lib/crm-types";
+import Pipeline from "./crm/Pipeline";
+import LeadsPanel from "./crm/LeadsPanel";
+import LeadDrawer from "./crm/LeadDrawer";
+import QuotesPanel from "./crm/QuotesPanel";
+import InsightsPanel from "./crm/InsightsPanel";
+import ImportPanel from "./crm/ImportPanel";
 
-export interface Company {
-  id: string;
-  name: string;
-  slug: string | null;
-}
-
-export interface Task {
-  id: string;
-  company_id: string | null;
-  cliente: string;
-  proyecto: string | null;
-  responsable: string | null;
-  estado: string;
-  proxima_accion: string | null;
-  fecha: string | null;
-  valor: string | null;
-  notes: string | null;
-  created_at: string;
-}
-
-export interface Lead {
-  id: string;
-  company_id: string | null;
-  nombre: string | null;
-  email: string | null;
-  telefono: string | null;
-  ruta_interes: string | null;
-  fecha_deseada: string | null;
-  personas: number | null;
-  mensaje: string | null;
-  origen: string | null;
-  estado: string;
-  created_at: string;
-}
-
-export interface Contact {
-  id: string;
-  company_id: string | null;
-  nombre: string;
-  cargo: string | null;
-  email: string | null;
-  telefono: string | null;
-  web: string | null;
-  notes: string | null;
-  created_at: string;
-}
+export type { Company, Contact, Lead, Task } from "@/lib/crm-types";
 
 interface Props {
   role: string;
@@ -60,25 +30,16 @@ interface Props {
   initialContacts: Contact[];
 }
 
-const ESTADOS = [
-  "Nuevo",
-  "Contactado",
-  "Presupuesto",
-  "Reserva confirmada",
-  "Cerrado",
-  "Perdido",
-];
-
-const RUTAS = [
-  "Islas Cíes",
-  "Isla de Ons",
-  "San Simón",
-  "Ruta del Mejillón",
-  "Moaña-Vigo",
-  "Sálvora y Ons",
-  "Grupos / eventos",
-  "Otro",
-];
+type Tab =
+  | "hoy"
+  | "pipeline"
+  | "leads"
+  | "presupuestos"
+  | "tareas"
+  | "informes"
+  | "contactos"
+  | "empresas"
+  | "importar";
 
 const inputCls =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-ocean-500 focus:outline-none focus:ring-2 focus:ring-ocean-500/20";
@@ -90,42 +51,6 @@ const btnPrimary =
 
 function todayISO() {
   return new Date().toISOString().slice(0, 10);
-}
-
-function formatDate(value: string | null | undefined) {
-  if (!value) return "—";
-  const d = new Date(value.length <= 10 ? `${value}T00:00:00` : value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString("es-ES", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function formatMoney(value: string | null | undefined) {
-  const n = Number(value);
-  if (!value || Number.isNaN(n) || n === 0) return "—";
-  return n.toLocaleString("es-ES", { style: "currency", currency: "EUR" });
-}
-
-function estadoTone(estado: string) {
-  switch (estado) {
-    case "Nuevo":
-      return "border-sky-200 bg-sky-50 text-sky-700";
-    case "Contactado":
-      return "border-indigo-200 bg-indigo-50 text-indigo-700";
-    case "Presupuesto":
-      return "border-amber-200 bg-amber-50 text-amber-700";
-    case "Reserva confirmada":
-      return "border-emerald-200 bg-emerald-50 text-emerald-700";
-    case "Cerrado":
-      return "border-slate-200 bg-slate-100 text-slate-600";
-    case "Perdido":
-      return "border-rose-200 bg-rose-50 text-rose-700";
-    default:
-      return "border-slate-200 bg-slate-100 text-slate-600";
-  }
 }
 
 export default function AdminDashboard({
@@ -141,15 +66,22 @@ export default function AdminDashboard({
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [leads, setLeads] = useState<Lead[]>(initialLeads);
   const [contacts, setContacts] = useState<Contact[]>(initialContacts);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
-  const [tab, setTab] = useState<
-    "hoy" | "tareas" | "leads" | "contactos" | "empresas"
-  >("hoy");
+  const [tab, setTab] = useState<Tab>("hoy");
   const [companyFilter, setCompanyFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const [compact, setCompact] = useState(false);
+  const [drawerLead, setDrawerLead] = useState<Lead | null>(null);
+  const [quoteSeed, setQuoteSeed] = useState<Lead | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [lastSync, setLastSync] = useState<Date>(new Date());
+
+  const searchRef = useRef<HTMLInputElement>(null);
+  const leadNameRef = useRef<HTMLInputElement>(null);
 
   const [taskForm, setTaskForm] = useState({
     cliente: "",
@@ -169,6 +101,8 @@ export default function AdminDashboard({
     ruta_interes: "",
     fecha_deseada: "",
     personas: "",
+    valor: "",
+    tags: "",
     mensaje: "",
     estado: "Nuevo",
   });
@@ -185,6 +119,7 @@ export default function AdminDashboard({
   const [companyForm, setCompanyForm] = useState({ name: "", slug: "" });
 
   const isAdmin = role === "admin";
+  const canWrite = role !== "lectura";
 
   const refresh = useCallback(async () => {
     const supabase = createClient();
@@ -210,6 +145,18 @@ export default function AdminDashboard({
     setLastSync(new Date());
   }, []);
 
+  useEffect(() => {
+    const supabase = createClient();
+    void supabase.auth.getUser().then(({ data }) => {
+      setCurrentUserId(data.user?.id ?? null);
+    });
+    void supabase
+      .from("profiles")
+      .select("id, full_name, email, role")
+      .order("full_name")
+      .then(({ data }) => setProfiles((data as Profile[]) ?? []));
+  }, []);
+
   // Tiempo real: cualquier cambio en Supabase refresca el panel.
   useEffect(() => {
     const supabase = createClient();
@@ -230,12 +177,45 @@ export default function AdminDashboard({
         { event: "*", schema: "public", table: "crm_contacts" },
         () => void refresh()
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "crm_quotes" },
+        () => void refresh()
+      )
       .subscribe();
 
     return () => {
       void supabase.removeChannel(channel);
     };
   }, [refresh]);
+
+  // Atajos: "/" busca, "n" nuevo lead, "Esc" cierra ficha.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target != null &&
+        (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+          target.isContentEditable);
+
+      if (event.key === "Escape") {
+        setDrawerLead(null);
+        return;
+      }
+      if (typing) return;
+      if (event.key === "/") {
+        event.preventDefault();
+        setTab("leads");
+        setTimeout(() => searchRef.current?.focus(), 60);
+      } else if (event.key.toLowerCase() === "n") {
+        event.preventDefault();
+        setTab("leads");
+        setTimeout(() => leadNameRef.current?.focus(), 60);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const scopedTasks = useMemo(
     () =>
@@ -273,26 +253,32 @@ export default function AdminDashboard({
     const leadsToday = scopedLeads.filter(
       (l) => l.created_at.slice(0, 10) === today
     );
-    const staleLeads = newLeads.filter(
-      (l) => Date.now() - new Date(l.created_at).getTime() > 24 * 3600 * 1000
+    const slaLeads = newLeads.filter(
+      (l) => Date.now() - new Date(l.created_at).getTime() > 3600 * 1000
     );
     const confirmed = scopedTasks.filter(
       (t) => t.estado === "Reserva confirmada"
     );
+    const myLeads = scopedLeads.filter((l) => l.assigned_to === currentUserId);
+    const leadValue = scopedLeads
+      .filter((l) => !["Cerrado", "Perdido"].includes(l.estado))
+      .reduce((sum, l) => sum + (Number(l.valor) || 0), 0);
 
     return {
       open: open.length,
       overdue: overdue.length,
       dueToday: dueToday.length,
       pipeline,
+      leadValue,
       newLeads: newLeads.length,
       leadsToday: leadsToday.length,
-      staleLeads: staleLeads.length,
+      staleLeads: slaLeads.length,
       confirmed: confirmed.length,
+      myLeads: myLeads.length,
       todayTasks: [...overdue, ...dueToday].slice(0, 8),
       urgentLeads: newLeads.slice(0, 8),
     };
-  }, [scopedTasks, scopedLeads]);
+  }, [scopedTasks, scopedLeads, currentUserId]);
 
   function companyLabel(id: string | null) {
     if (!id) return "—";
@@ -307,6 +293,16 @@ export default function AdminDashboard({
   function resetMessages() {
     setNotice(null);
     setErrorMsg(null);
+  }
+
+  function toast(message: string, tone: "ok" | "error" = "ok") {
+    if (tone === "error") {
+      setErrorMsg(message);
+      setNotice(null);
+    } else {
+      setNotice(message);
+      setErrorMsg(null);
+    }
   }
 
   async function handleCreateTask(e: React.FormEvent) {
@@ -356,6 +352,24 @@ export default function AdminDashboard({
       setErrorMsg("El nombre es obligatorio.");
       return;
     }
+
+    const emailKey = normalize(leadForm.email);
+    const phoneKey = leadForm.telefono.replace(/[^\d]/g, "");
+    const duplicate = leads.find(
+      (l) =>
+        (emailKey && normalize(l.email) === emailKey) ||
+        (phoneKey.length >= 6 &&
+          (l.telefono ?? "").replace(/[^\d]/g, "") === phoneKey)
+    );
+    if (
+      duplicate &&
+      !window.confirm(
+        `Ya existe un lead con ese contacto: ${duplicate.nombre || "sin nombre"}. ¿Crear otro igualmente?`
+      )
+    ) {
+      return;
+    }
+
     setSaving(true);
     const supabase = createClient();
     const { error } = await supabase.from("leads").insert({
@@ -366,6 +380,11 @@ export default function AdminDashboard({
       ruta_interes: leadForm.ruta_interes,
       fecha_deseada: leadForm.fecha_deseada || null,
       personas: leadForm.personas ? Number(leadForm.personas) : null,
+      valor: leadForm.valor ? Number(leadForm.valor) : null,
+      tags: leadForm.tags
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean),
       mensaje: leadForm.mensaje,
       origen: "manual",
       estado: leadForm.estado,
@@ -383,6 +402,8 @@ export default function AdminDashboard({
       ruta_interes: "",
       fecha_deseada: "",
       personas: "",
+      valor: "",
+      tags: "",
       mensaje: "",
       estado: "Nuevo",
     });
@@ -459,14 +480,13 @@ export default function AdminDashboard({
     await refresh();
   }
 
-  async function updateStatus(
-    table: "crm_tasks" | "leads",
-    id: string,
-    estado: string
-  ) {
+  async function updateTaskStatus(id: string, estado: string) {
     resetMessages();
     const supabase = createClient();
-    const { error } = await supabase.from(table).update({ estado }).eq("id", id);
+    const { error } = await supabase
+      .from("crm_tasks")
+      .update({ estado })
+      .eq("id", id);
     if (error) {
       setErrorMsg(`No se pudo actualizar el estado: ${error.message}`);
       return;
@@ -475,12 +495,39 @@ export default function AdminDashboard({
     await refresh();
   }
 
-  const tabs: { id: typeof tab; label: string }[] = [
+  async function handleLeadStatus(lead: Lead, estado: string) {
+    resetMessages();
+    if (estado === "Perdido" && !lead.lost_reason) {
+      setDrawerLead({ ...lead, estado: "Perdido" });
+      setNotice("Indica el motivo de pérdida en la ficha y pulsa Guardar.");
+      return;
+    }
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("leads")
+      .update({
+        estado,
+        lost_reason: estado === "Perdido" ? lead.lost_reason ?? null : null,
+      })
+      .eq("id", lead.id);
+    if (error) {
+      setErrorMsg(`No se pudo actualizar el estado: ${error.message}`);
+      return;
+    }
+    setNotice(`Lead movido a “${estado}”.`);
+    await refresh();
+  }
+
+  const tabs: { id: Tab; label: string }[] = [
     { id: "hoy", label: "Mi día" },
-    { id: "tareas", label: "Tareas" },
+    { id: "pipeline", label: "Pipeline" },
     { id: "leads", label: "Leads" },
+    { id: "presupuestos", label: "Presupuestos" },
+    { id: "tareas", label: "Tareas" },
+    { id: "informes", label: "Informes" },
     { id: "contactos", label: "Contactos" },
     { id: "empresas", label: "Empresas" },
+    { id: "importar", label: "Importar" },
   ];
 
   return (
@@ -509,7 +556,22 @@ export default function AdminDashboard({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+              🔎
+            </span>
+            <input
+              ref={searchRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") setTab("leads");
+              }}
+              placeholder="Buscar lead… ( / )"
+              className="w-44 rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-2 text-sm text-slate-700 focus:border-ocean-500 focus:outline-none sm:w-56"
+            />
+          </div>
           <select
             value={companyFilter}
             onChange={(e) => setCompanyFilter(e.target.value)}
@@ -522,6 +584,17 @@ export default function AdminDashboard({
               </option>
             ))}
           </select>
+          <button
+            onClick={() => setCompact((v) => !v)}
+            className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+              compact
+                ? "border-navy-900 bg-navy-900 text-white"
+                : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+            title="Densidad compacta"
+          >
+            {compact ? "Compacto ✓" : "Compacto"}
+          </button>
           <button
             onClick={() => void refresh()}
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
@@ -574,7 +647,7 @@ ON CONFLICT DO NOTHING;`}
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+            className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
               tab === t.id
                 ? "bg-navy-900 text-white"
                 : "text-slate-600 hover:bg-slate-100"
@@ -593,7 +666,7 @@ ON CONFLICT DO NOTHING;`}
               {
                 label: "Leads nuevos hoy",
                 value: kpis.leadsToday,
-                hint: `${kpis.newLeads} sin atender`,
+                hint: `${kpis.newLeads} sin atender · ${kpis.myLeads} míos`,
                 tone: "text-sky-600",
               },
               {
@@ -603,14 +676,14 @@ ON CONFLICT DO NOTHING;`}
                 tone: "text-indigo-600",
               },
               {
-                label: "Vencidas",
-                value: kpis.overdue,
-                hint: "requieren acción",
-                tone: kpis.overdue > 0 ? "text-rose-600" : "text-slate-400",
+                label: "Sin respuesta +1 h",
+                value: kpis.staleLeads,
+                hint: "SLA incumplido",
+                tone: kpis.staleLeads > 0 ? "text-rose-600" : "text-slate-400",
               },
               {
                 label: "Pipeline abierto",
-                value: formatMoney(String(kpis.pipeline)),
+                value: formatMoney(kpis.leadValue),
                 hint: `${kpis.confirmed} reservas confirmadas`,
                 tone: "text-emerald-600",
               },
@@ -624,9 +697,18 @@ ON CONFLICT DO NOTHING;`}
           </div>
 
           {kpis.staleLeads > 0 && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-              <strong>{kpis.staleLeads}</strong> leads llevan más de 24h sin
-              respuesta. Es la prioridad de hoy.
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              <span>
+                <strong>{kpis.staleLeads}</strong> leads llevan más de 1 h sin
+                primera respuesta. Es la prioridad de hoy.
+              </span>
+              <button
+                type="button"
+                onClick={() => setTab("leads")}
+                className="rounded-lg border border-rose-300 bg-white px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+              >
+                Ver leads →
+              </button>
             </div>
           )}
 
@@ -662,9 +744,9 @@ ON CONFLICT DO NOTHING;`}
                       <select
                         value={t.estado}
                         onChange={(e) =>
-                          void updateStatus("crm_tasks", t.id, e.target.value)
+                          void updateTaskStatus(t.id, e.target.value)
                         }
-                        className={`rounded-full border px-2 py-1 text-[11px] font-semibold ${estadoTone(
+                        className={`rounded-full border px-2 py-1 text-[11px] font-semibold ${statusTone(
                           t.estado
                         )}`}
                       >
@@ -696,8 +778,12 @@ ON CONFLICT DO NOTHING;`}
                   {kpis.urgentLeads.map((l) => (
                     <li key={l.id} className="py-3">
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => setDrawerLead(l)}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <p className="truncate text-sm font-semibold text-slate-800 hover:text-ocean-700">
                             {l.nombre || "Sin nombre"}
                           </p>
                           <p className="truncate text-xs text-slate-500">
@@ -708,13 +794,13 @@ ON CONFLICT DO NOTHING;`}
                             {l.email || l.telefono || "Sin contacto"} ·{" "}
                             {formatDate(l.created_at)}
                           </p>
-                        </div>
+                        </button>
                         <select
                           value={l.estado}
                           onChange={(e) =>
-                            void updateStatus("leads", l.id, e.target.value)
+                            void handleLeadStatus(l, e.target.value)
                           }
-                          className={`shrink-0 rounded-full border px-2 py-1 text-[11px] font-semibold ${estadoTone(
+                          className={`shrink-0 rounded-full border px-2 py-1 text-[11px] font-semibold ${statusTone(
                             l.estado
                           )}`}
                         >
@@ -732,6 +818,202 @@ ON CONFLICT DO NOTHING;`}
             </div>
           </div>
         </div>
+      )}
+
+      {/* PIPELINE */}
+      {tab === "pipeline" && (
+        <Pipeline
+          leads={scopedLeads}
+          canWrite={canWrite}
+          onOpen={(lead) => setDrawerLead(lead)}
+          onStatusChange={(lead, estado) => void handleLeadStatus(lead, estado)}
+        />
+      )}
+
+      {/* LEADS */}
+      {tab === "leads" && (
+        <div className="space-y-5">
+          <form onSubmit={handleCreateLead} className={cardCls}>
+            <h2 className="mb-4 text-sm font-bold text-navy-900">
+              Nuevo lead (entrada manual){" "}
+              <span className="ml-2 text-[11px] font-normal text-slate-400">
+                atajo: N
+              </span>
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label className={labelCls}>Nombre *</label>
+                <input
+                  ref={leadNameRef}
+                  className={inputCls}
+                  value={leadForm.nombre}
+                  onChange={(e) =>
+                    setLeadForm({ ...leadForm, nombre: e.target.value })
+                  }
+                  placeholder="Nombre y apellidos"
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Email</label>
+                <input
+                  type="email"
+                  className={inputCls}
+                  value={leadForm.email}
+                  onChange={(e) =>
+                    setLeadForm({ ...leadForm, email: e.target.value })
+                  }
+                  placeholder="email@ejemplo.com"
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Teléfono</label>
+                <input
+                  className={inputCls}
+                  value={leadForm.telefono}
+                  onChange={(e) =>
+                    setLeadForm({ ...leadForm, telefono: e.target.value })
+                  }
+                  placeholder="+34 600 000 000"
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Ruta de interés</label>
+                <select
+                  className={inputCls}
+                  value={leadForm.ruta_interes}
+                  onChange={(e) =>
+                    setLeadForm({ ...leadForm, ruta_interes: e.target.value })
+                  }
+                >
+                  <option value="">Selecciona…</option>
+                  {RUTAS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Fecha deseada</label>
+                <input
+                  type="date"
+                  className={inputCls}
+                  value={leadForm.fecha_deseada}
+                  onChange={(e) =>
+                    setLeadForm({ ...leadForm, fecha_deseada: e.target.value })
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Personas</label>
+                <input
+                  type="number"
+                  min="1"
+                  className={inputCls}
+                  value={leadForm.personas}
+                  onChange={(e) =>
+                    setLeadForm({ ...leadForm, personas: e.target.value })
+                  }
+                  placeholder="2"
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Valor estimado (€)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  className={inputCls}
+                  value={leadForm.valor}
+                  onChange={(e) =>
+                    setLeadForm({ ...leadForm, valor: e.target.value })
+                  }
+                  placeholder="0"
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Etiquetas</label>
+                <input
+                  className={inputCls}
+                  value={leadForm.tags}
+                  onChange={(e) =>
+                    setLeadForm({ ...leadForm, tags: e.target.value })
+                  }
+                  placeholder="grupo, colegio, vip"
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Estado inicial</label>
+                <select
+                  className={inputCls}
+                  value={leadForm.estado}
+                  onChange={(e) =>
+                    setLeadForm({ ...leadForm, estado: e.target.value })
+                  }
+                >
+                  {ESTADOS.map((e) => (
+                    <option key={e} value={e}>
+                      {e}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2 lg:col-span-3">
+                <label className={labelCls}>Mensaje</label>
+                <input
+                  className={inputCls}
+                  value={leadForm.mensaje}
+                  onChange={(e) =>
+                    setLeadForm({ ...leadForm, mensaje: e.target.value })
+                  }
+                  placeholder="Qué necesita el cliente"
+                />
+              </div>
+            </div>
+            <div className="mt-4">
+              <button type="submit" disabled={saving} className={btnPrimary}>
+                {saving ? "Guardando…" : "Crear lead"}
+              </button>
+            </div>
+          </form>
+
+          <LeadsPanel
+            leads={scopedLeads}
+            companies={companies}
+            companyFilter={companyFilter}
+            query={query}
+            canWrite={canWrite}
+            currentUserId={currentUserId}
+            compact={compact}
+            onQueryChange={setQuery}
+            onOpen={(lead) => setDrawerLead(lead)}
+            onStatusChange={(lead, estado) => void handleLeadStatus(lead, estado)}
+            onToast={toast}
+          />
+        </div>
+      )}
+
+      {/* PRESUPUESTOS */}
+      {tab === "presupuestos" && (
+        <QuotesPanel
+          companyId={companyFilter !== "all" ? companyFilter : null}
+          companies={companies}
+          leads={leads}
+          canWrite={canWrite}
+          seedLead={quoteSeed}
+          onSeedConsumed={() => setQuoteSeed(null)}
+          onToast={toast}
+        />
+      )}
+
+      {/* INFORMES */}
+      {tab === "informes" && (
+        <InsightsPanel
+          leads={leads}
+          tasks={tasks}
+          companies={companies}
+          companyFilter={companyFilter}
+        />
       )}
 
       {/* TAREAS */}
@@ -876,9 +1158,9 @@ ON CONFLICT DO NOTHING;`}
                         <select
                           value={t.estado}
                           onChange={(e) =>
-                            void updateStatus("crm_tasks", t.id, e.target.value)
+                            void updateTaskStatus(t.id, e.target.value)
                           }
-                          className={`rounded-full border px-2 py-1 text-[11px] font-semibold ${estadoTone(
+                          className={`rounded-full border px-2 py-1 text-[11px] font-semibold ${statusTone(
                             t.estado
                           )}`}
                         >
@@ -899,176 +1181,6 @@ ON CONFLICT DO NOTHING;`}
                     <tr>
                       <td colSpan={8} className="py-8 text-center text-slate-400">
                         No hay tareas todavía.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* LEADS */}
-      {tab === "leads" && (
-        <div className="space-y-6">
-          <form onSubmit={handleCreateLead} className={cardCls}>
-            <h2 className="mb-4 text-sm font-bold text-navy-900">
-              Nuevo lead (entrada manual)
-            </h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <div>
-                <label className={labelCls}>Nombre *</label>
-                <input
-                  className={inputCls}
-                  value={leadForm.nombre}
-                  onChange={(e) =>
-                    setLeadForm({ ...leadForm, nombre: e.target.value })
-                  }
-                  placeholder="Nombre y apellidos"
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Email</label>
-                <input
-                  type="email"
-                  className={inputCls}
-                  value={leadForm.email}
-                  onChange={(e) =>
-                    setLeadForm({ ...leadForm, email: e.target.value })
-                  }
-                  placeholder="email@ejemplo.com"
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Teléfono</label>
-                <input
-                  className={inputCls}
-                  value={leadForm.telefono}
-                  onChange={(e) =>
-                    setLeadForm({ ...leadForm, telefono: e.target.value })
-                  }
-                  placeholder="+34 600 000 000"
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Ruta de interés</label>
-                <select
-                  className={inputCls}
-                  value={leadForm.ruta_interes}
-                  onChange={(e) =>
-                    setLeadForm({ ...leadForm, ruta_interes: e.target.value })
-                  }
-                >
-                  <option value="">Selecciona…</option>
-                  {RUTAS.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelCls}>Fecha deseada</label>
-                <input
-                  type="date"
-                  className={inputCls}
-                  value={leadForm.fecha_deseada}
-                  onChange={(e) =>
-                    setLeadForm({ ...leadForm, fecha_deseada: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Personas</label>
-                <input
-                  type="number"
-                  min="1"
-                  className={inputCls}
-                  value={leadForm.personas}
-                  onChange={(e) =>
-                    setLeadForm({ ...leadForm, personas: e.target.value })
-                  }
-                  placeholder="2"
-                />
-              </div>
-              <div className="sm:col-span-2 lg:col-span-3">
-                <label className={labelCls}>Mensaje</label>
-                <input
-                  className={inputCls}
-                  value={leadForm.mensaje}
-                  onChange={(e) =>
-                    setLeadForm({ ...leadForm, mensaje: e.target.value })
-                  }
-                  placeholder="Qué necesita el cliente"
-                />
-              </div>
-            </div>
-            <div className="mt-4">
-              <button type="submit" disabled={saving} className={btnPrimary}>
-                {saving ? "Guardando…" : "Crear lead"}
-              </button>
-            </div>
-          </form>
-
-          <div className={cardCls}>
-            <h2 className="mb-4 text-sm font-bold text-navy-900">
-              Leads ({scopedLeads.length})
-            </h2>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-400">
-                    <th className="py-2 pr-3 font-semibold">Nombre</th>
-                    <th className="py-2 pr-3 font-semibold">Contacto</th>
-                    <th className="py-2 pr-3 font-semibold">Ruta</th>
-                    <th className="py-2 pr-3 font-semibold">Fecha</th>
-                    <th className="py-2 pr-3 font-semibold">Pax</th>
-                    <th className="py-2 pr-3 font-semibold">Estado</th>
-                    <th className="py-2 pr-3 font-semibold">Origen</th>
-                    <th className="py-2 font-semibold">Creado</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {scopedLeads.map((l) => (
-                    <tr key={l.id} className="text-slate-700">
-                      <td className="py-3 pr-3 font-semibold text-slate-800">
-                        {l.nombre || "—"}
-                      </td>
-                      <td className="py-3 pr-3">
-                        <div className="text-xs">
-                          <p>{l.email || "—"}</p>
-                          <p className="text-slate-400">{l.telefono || ""}</p>
-                        </div>
-                      </td>
-                      <td className="py-3 pr-3">{l.ruta_interes || "—"}</td>
-                      <td className="py-3 pr-3">{formatDate(l.fecha_deseada)}</td>
-                      <td className="py-3 pr-3">{l.personas ?? "—"}</td>
-                      <td className="py-3 pr-3">
-                        <select
-                          value={l.estado}
-                          onChange={(e) =>
-                            void updateStatus("leads", l.id, e.target.value)
-                          }
-                          className={`rounded-full border px-2 py-1 text-[11px] font-semibold ${estadoTone(
-                            l.estado
-                          )}`}
-                        >
-                          {ESTADOS.map((e) => (
-                            <option key={e} value={e}>
-                              {e}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="py-3 pr-3 capitalize">{l.origen || "—"}</td>
-                      <td className="py-3">{formatDate(l.created_at)}</td>
-                    </tr>
-                  ))}
-                  {scopedLeads.length === 0 && (
-                    <tr>
-                      <td colSpan={8} className="py-8 text-center text-slate-400">
-                        No hay leads todavía.
                       </td>
                     </tr>
                   )}
@@ -1285,6 +1397,36 @@ ON CONFLICT DO NOTHING;`}
             </div>
           </div>
         </div>
+      )}
+
+      {/* IMPORTAR */}
+      {tab === "importar" && (
+        <ImportPanel
+          companies={companies}
+          leads={leads}
+          companyFilter={companyFilter}
+          canWrite={canWrite}
+          onImported={refresh}
+          onToast={toast}
+        />
+      )}
+
+      {/* FICHA 360 */}
+      {drawerLead && (
+        <LeadDrawer
+          lead={drawerLead}
+          companyName={companyLabel(drawerLead.company_id)}
+          canWrite={canWrite}
+          profiles={profiles}
+          onClose={() => setDrawerLead(null)}
+          onChanged={refresh}
+          onCreateQuote={(lead) => {
+            setQuoteSeed(lead);
+            setDrawerLead(null);
+            setTab("presupuestos");
+          }}
+          onToast={toast}
+        />
       )}
     </div>
   );
