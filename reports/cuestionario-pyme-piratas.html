@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Cuestionario PYME — Piratas de Nabia · Chess AI Agency</title>
+<style>
+  :root{
+    --navy:#08172a; --navy2:#0e2438; --gold:#d4af37; --gold2:#f0d98a;
+    --teal:#17a2a2; --paper:#fbfaf7; --ink:#1b2430; --muted:#6b7785;
+    --line:#e2ddd2; --soft:#f2eee5; --ok:#1e8449;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Segoe UI",-apple-system,Arial,sans-serif; color:var(--ink);
+    background:#e9e6df; font-size:10pt; line-height:1.4;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  @page{ size:A4; margin:0; }
+  .sheet{
+    width:210mm; height:292mm; background:var(--paper); margin:0 auto;
+    position:relative; page-break-after:always; overflow:hidden;
+    padding:13mm 15mm 13mm;
+  }
+  .sheet:last-child{ page-break-after:auto; }
+  @media screen{ .sheet{ margin:8mm auto; box-shadow:0 6px 30px rgba(0,0,0,.14); } }
+
+  .top{ display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid var(--navy); padding-bottom:3mm; margin-bottom:5mm; }
+  .brand{ display:flex; align-items:center; gap:3mm; }
+  .mark{ width:10mm; height:10mm; border-radius:2.5mm; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(145deg,var(--gold),#a8841f); color:var(--navy); font-size:18pt; font-family:"Segoe UI Symbol",serif; }
+  .brand b{ font-size:9.5pt; letter-spacing:.18em; }
+  .brand small{ display:block; font-size:6.8pt; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-top:.6mm; }
+  .top .right{ text-align:right; font-size:7.4pt; color:var(--muted); text-transform:uppercase; letter-spacing:.1em; }
+  .top .right b{ color:var(--navy); }
+
+  .kicker{ font-size:7.4pt; letter-spacing:.24em; text-transform:uppercase; color:var(--teal); font-weight:700; }
+  h1{ font-size:23pt; line-height:1.08; margin:1.5mm 0 1.5mm; color:var(--navy); letter-spacing:-.01em; }
+  h1 span{ color:var(--gold); }
+  .sub{ font-size:9.2pt; color:var(--muted); margin:0 0 4mm; }
+  h2{ font-size:12pt; color:var(--navy); margin:0 0 2mm; }
+  h2 .n{ color:var(--teal); font-size:8pt; letter-spacing:.16em; text-transform:uppercase; display:block; margin-bottom:.8mm; }
+
+  .intro{ background:var(--soft); border-left:3mm solid var(--gold); border-radius:0 2mm 2mm 0; padding:3.5mm 4.5mm; margin-bottom:4.5mm; }
+  .intro p{ margin:0 0 1.5mm; font-size:8.6pt; }
+  .intro p:last-child{ margin:0; }
+  .meta{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:3mm; margin-bottom:5mm; }
+  .meta div{ background:#fff; border:1px solid var(--line); border-radius:2mm; padding:2.6mm 3mm; }
+  .meta span{ display:block; font-size:6.6pt; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
+  .meta b{ font-size:8.4pt; color:var(--navy); }
+
+  .q{ display:grid; grid-template-columns:9mm 1fr; gap:3mm; margin-bottom:3.4mm; break-inside:avoid; }
+  .qnum{ width:9mm; height:9mm; border-radius:50%; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; font-size:8.6pt; font-weight:700; }
+  .qt{ font-size:9pt; font-weight:600; color:var(--navy); margin:0 0 1.6mm; line-height:1.3; }
+  .qt small{ font-weight:400; color:var(--muted); font-size:7.6pt; }
+  .opts{ display:flex; flex-wrap:wrap; gap:1.2mm 4mm; margin:0 0 1.6mm; }
+  .opt{ display:inline-flex; align-items:center; gap:1.4mm; font-size:7.8pt; color:#3f4b57; }
+  .opt::before{ content:""; width:3mm; height:3mm; border:1px solid #8b96a1; border-radius:.4mm; display:inline-block; background:#fff; }
+  .lines i{ display:block; height:6.4mm; border-bottom:1px solid #d3ccbf; }
+  .lines.tight i{ height:5.6mm; }
+
+  table{ width:100%; border-collapse:collapse; font-size:8pt; }
+  th{ text-align:left; font-size:6.8pt; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); border-bottom:1px solid var(--navy); padding:1.4mm 1.6mm; }
+  td{ padding:1.5mm 1.6mm; border-bottom:1px solid var(--line); }
+  td.pct{ width:18mm; border-left:1px solid var(--line); }
+  .tbl-note{ font-size:7pt; color:var(--muted); margin:1mm 0 0; }
+
+  .closing{ background:var(--navy); color:#fff; border-radius:3mm; padding:4.5mm 5mm; margin-top:3mm; }
+  .closing h3{ color:var(--gold2); font-size:9.5pt; margin:0 0 2mm; letter-spacing:.08em; text-transform:uppercase; }
+  .closing .grid{ display:grid; grid-template-columns:1fr 1fr; gap:3mm 6mm; }
+  .closing .f{ font-size:7.2pt; color:rgba(255,255,255,.55); text-transform:uppercase; letter-spacing:.08em; }
+  .closing .v{ border-bottom:1px solid rgba(255,255,255,.25); height:6mm; }
+  .consent{ display:flex; gap:2mm; align-items:flex-start; font-size:7.2pt; color:rgba(255,255,255,.7); margin-top:3mm; }
+  .consent::before{ content:""; width:3mm; height:3mm; border:1px solid rgba(255,255,255,.55); border-radius:.4mm; display:inline-block; margin-top:.5mm; flex-shrink:0; }
+
+  .footer{ position:absolute; left:15mm; right:15mm; bottom:7mm; display:flex; justify-content:space-between; align-items:center;
+    font-size:6.8pt; color:#9aa3ad; letter-spacing:.05em; text-transform:uppercase; border-top:1px solid var(--line); padding-top:2.2mm; }
+  .footer b{ color:var(--navy); letter-spacing:.08em; }
+
+  .note{ font-size:7.4pt; color:var(--muted); }
+  .pill{ display:inline-block; font-size:6.8pt; padding:.8mm 2mm; border-radius:99px; background:var(--soft); color:#4b5865; margin-right:1mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ PÁGINA 1 ============ -->
+<section class="sheet">
+  <div class="top">
+    <div class="brand">
+      <span class="mark">♞</span>
+      <div><b>CHESS AI AGENCY</b><small>Intelligent · Innovation · Executive</small></div>
+    </div>
+    <div class="right"><b>Cuestionario PYME</b><br/>Piratas de Nabia · 2027</div>
+  </div>
+
+  <div class="kicker">Diagnóstico asistido · 10–12 minutos</div>
+  <h1>Cuestionario <span>PYME</span><br/>Sector turístico náutico</h1>
+  <p class="sub">
+    Un retrato honesto del día a día para diseñar la web agentica, el CRM y los equipos de IA
+    que de verdad necesita el negocio. No hay respuestas correctas: hay respuestas útiles.
+  </p>
+
+  <div class="meta">
+    <div><span>Cliente</span><b>Piratas de Nabia</b></div>
+    <div><span>Facturación aprox.</span><b>3 M€</b></div>
+    <div><span>Cumplimenta</span><b>María Jesús Acuña</b></div>
+  </div>
+
+  <div class="intro">
+    <p><b>Para qué sirve.</b> Este cuestionario alimenta el diagnóstico del <b>Proyecto Web 360 + Equipos de Agentes IA</b>. Con tus respuestas priorizamos qué automatizar primero y qué debe seguir en manos de personas.</p>
+    <p><b>Cómo devolverlo.</b> Puedes imprimirlo y escribirlo a mano, o responder por email/WhatsApp. Si prefieres, lo repasamos juntos en la demo de 20 minutos.</p>
+    <p><b>Confidencialidad.</b> Los datos se usan solo para preparar la propuesta y no se comparten con terceros.</p>
+  </div>
+
+  <h2><span class="n">Bloque A</span>Empresa y equipo</h2>
+
+  <div class="q">
+    <div class="qnum">01</div>
+    <div>
+      <p class="qt">¿Cómo se organiza hoy el grupo? <small>Empresas, sedes, plantilla fija y de temporada, quién decide qué.</small></p>
+      <div class="opts">
+        <span class="opt">1 empresa</span><span class="opt">2–3 empresas</span><span class="opt">Más de 3</span>
+        <span class="opt">1 sede</span><span class="opt">Varias sedes</span><span class="opt">Plantilla temporal en verano</span>
+      </div>
+      <div class="lines"><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">02</div>
+    <div>
+      <p class="qt">¿Qué áreas consumen más teléfono, email y WhatsApp al día?</p>
+      <div class="opts">
+        <span class="opt">Ventas</span><span class="opt">Reservas</span><span class="opt">Atención al cliente</span>
+        <span class="opt">Administración</span><span class="opt">Operaciones / flota</span><span class="opt">Grupos y eventos</span>
+      </div>
+      <div class="lines tight"><i></i></div>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">03</div>
+    <div>
+      <p class="qt">¿Cuántas personas atienden al cliente y en qué horario? <small>Incluye guardias de temporada alta.</small></p>
+      <div class="opts">
+        <span class="opt">L–V mañana</span><span class="opt">L–V tarde</span><span class="opt">Sábados</span>
+        <span class="opt">7 días</span><span class="opt">Guardias en verano</span><span class="opt">Sin cobertura nocturna</span>
+      </div>
+      <div class="lines"><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">04</div>
+    <div>
+      <p class="qt">¿Qué tareas repetitivas consumen más tiempo cada semana?</p>
+      <div class="lines"><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 01 / 04</span></div>
+</section>
+
+<!-- ============ PÁGINA 2 ============ -->
+<section class="sheet">
+  <div class="top">
+    <div class="brand">
+      <span class="mark">♞</span>
+      <div><b>CHESS AI AGENCY</b><small>Intelligent · Innovation · Executive</small></div>
+    </div>
+    <div class="right"><b>Piratas de Nabia</b><br/>Necesidades y puntos de dolor</div>
+  </div>
+
+  <h2><span class="n">Bloque B</span>Día a día y puntos de dolor</h2>
+
+  <div class="q">
+    <div class="qnum">05</div>
+    <div>
+      <p class="qt">¿Dónde se pierden más oportunidades ahora mismo?</p>
+      <div class="opts">
+        <span class="opt">Llamadas sin respuesta</span><span class="opt">Emails sin contestar</span><span class="opt">WhatsApp</span>
+        <span class="opt">Mostrador</span><span class="opt">OTAs</span><span class="opt">Web / formulario</span><span class="opt">Fuera de horario</span>
+      </div>
+      <div class="lines tight"><i></i></div>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">06</div>
+    <div>
+      <p class="qt">¿Cuál es el tiempo medio de respuesta a un lead? <small>Y en fin de semana o festivo.</small></p>
+      <div class="opts">
+        <span class="opt">&lt; 1 hora</span><span class="opt">1–4 horas</span><span class="opt">Mismo día</span>
+        <span class="opt">Más de 24 h</span><span class="opt">No se mide</span>
+      </div>
+      <div class="lines"><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">07</div>
+    <div>
+      <p class="qt">¿Qué incidencias se repiten más?</p>
+      <div class="opts">
+        <span class="opt">Cambios de fecha</span><span class="opt">Cancelaciones</span><span class="opt">Meteorología</span>
+        <span class="opt">Accesibilidad</span><span class="opt">Equipaje</span><span class="opt">Grupos</span><span class="opt">Pagos</span>
+      </div>
+      <div class="lines tight"><i></i></div>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">08</div>
+    <div>
+      <p class="qt">¿Qué información no está centralizada o cuesta encontrar?</p>
+      <div class="opts">
+        <span class="opt">Tarifas</span><span class="opt">Disponibilidad</span><span class="opt">Historial del cliente</span>
+        <span class="opt">Documentación</span><span class="opt">Incidencias</span><span class="opt">Contactos</span>
+      </div>
+      <div class="lines tight"><i></i></div>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">09</div>
+    <div>
+      <p class="qt">Si pudieras eliminar 3 tareas hoy, ¿cuáles serían?</p>
+      <div class="lines"><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 02 / 04</span></div>
+</section>
+
+<!-- ============ PÁGINA 3 ============ -->
+<section class="sheet">
+  <div class="top">
+    <div class="brand">
+      <span class="mark">♞</span>
+      <div><b>CHESS AI AGENCY</b><small>Intelligent · Innovation · Executive</small></div>
+    </div>
+    <div class="right"><b>Piratas de Nabia</b><br/>Comercial, marketing y canales</div>
+  </div>
+
+  <h2><span class="n">Bloque C</span>Comercial y clientes</h2>
+
+  <div class="q">
+    <div class="qnum">10</div>
+    <div>
+      <p class="qt">¿Cómo llegan los clientes? <small>Porcentaje aproximado por canal.</small></p>
+      <table>
+        <thead><tr><th>Canal</th><th>% aprox.</th><th>Canal</th><th>% aprox.</th></tr></thead>
+        <tbody>
+          <tr><td>Web directa</td><td class="pct"></td><td>Teléfono</td><td class="pct"></td></tr>
+          <tr><td>Google / SEO</td><td class="pct"></td><td>Agencias</td><td class="pct"></td></tr>
+          <tr><td>Google Ads</td><td class="pct"></td><td>Grupos / colegios</td><td class="pct"></td></tr>
+          <tr><td>OTAs</td><td class="pct"></td><td>Repetidores</td><td class="pct"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">11</div>
+    <div>
+      <p class="qt">¿Qué rutas o productos son más rentables y cuáles más demandados? <small>¿Cómo afecta la estacionalidad?</small></p>
+      <div class="lines"><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">12</div>
+    <div>
+      <p class="qt">¿Cómo gestionáis grupos, colegios, empresas y eventos? <small>¿Qué es lo más complejo?</small></p>
+      <div class="opts">
+        <span class="opt">Presupuesto a medida</span><span class="opt">Catering</span><span class="opt">Guías</span>
+        <span class="opt">Facturación</span><span class="opt">Coordinación con el cliente</span>
+      </div>
+      <div class="lines tight"><i></i></div>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">13</div>
+    <div>
+      <p class="qt">¿Qué hace que un cliente repita o recomiende? <small>¿Hay programa de fidelización?</small></p>
+      <div class="opts">
+        <span class="opt">Trato personal</span><span class="opt">Precio</span><span class="opt">Experiencia a bordo</span>
+        <span class="opt">Flexibilidad</span><span class="opt">No hay programa formal</span>
+      </div>
+      <div class="lines tight"><i></i></div>
+    </div>
+  </div>
+
+  <h2 style="margin-top:4mm;"><span class="n">Bloque D</span>Marketing y digital</h2>
+
+  <div class="q">
+    <div class="qnum">14</div>
+    <div>
+      <p class="qt">¿Quién gestiona la web, el SEO y las campañas? <small>¿Qué presupuesto mensual aproximado?</small></p>
+      <div class="opts">
+        <span class="opt">Interno</span><span class="opt">Agencia</span><span class="opt">Freelance</span>
+        <span class="opt">Sin gestión fija</span><span class="opt">&lt; 500 €/mes</span><span class="opt">500–2.000 €/mes</span><span class="opt">+ 2.000 €/mes</span>
+      </div>
+      <div class="lines tight"><i></i></div>
+    </div>
+  </div>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 03 / 04</span></div>
+</section>
+
+<!-- ============ PÁGINA 4 ============ -->
+<section class="sheet">
+  <div class="top">
+    <div class="brand">
+      <span class="mark">♞</span>
+      <div><b>CHESS AI AGENCY</b><small>Intelligent · Innovation · Executive</small></div>
+    </div>
+    <div class="right"><b>Piratas de Nabia</b><br/>Datos, IA y objetivos 2027</div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">15</div>
+    <div>
+      <p class="qt">¿Qué contenidos o idiomas faltan? <small>¿Qué mercados queréis abrir?</small></p>
+      <div class="opts">
+        <span class="opt">Inglés</span><span class="opt">Portugués</span><span class="opt">Francés</span>
+        <span class="opt">Alemán</span><span class="opt">Italiano</span><span class="opt">Otro</span>
+      </div>
+      <div class="lines tight"><i></i></div>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">16</div>
+    <div>
+      <p class="qt">¿Cómo medís hoy el retorno de la web y de la publicidad? <small>¿Qué decisiones os gustaría tomar con datos?</small></p>
+      <div class="lines"><i></i><i></i></div>
+    </div>
+  </div>
+
+  <h2 style="margin-top:3mm;"><span class="n">Bloque E</span>Datos, tecnología e IA</h2>
+
+  <div class="q">
+    <div class="qnum">17</div>
+    <div>
+      <p class="qt">¿Qué herramientas usáis y están conectadas entre sí?</p>
+      <div class="opts">
+        <span class="opt">FareHarbor</span><span class="opt">Reservas propia</span><span class="opt">CRM</span>
+        <span class="opt">Email</span><span class="opt">WhatsApp</span><span class="opt">Contabilidad</span><span class="opt">BI / Excel</span>
+      </div>
+      <div class="lines tight"><i></i></div>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">18</div>
+    <div>
+      <p class="qt">¿Qué datos os gustaría tener cada mañana para decidir?</p>
+      <div class="opts">
+        <span class="opt">Leads nuevos</span><span class="opt">Pipeline</span><span class="opt">Ocupación</span>
+        <span class="opt">Rutas top</span><span class="opt">Incidencias</span><span class="opt">Caja</span><span class="opt">Reseñas</span>
+      </div>
+      <div class="lines tight"><i></i></div>
+    </div>
+  </div>
+
+  <div class="q">
+    <div class="qnum">19</div>
+    <div>
+      <p class="qt">¿Qué requisitos o recelos tenéis sobre la IA y los datos?</p>
+      <div class="opts">
+        <span class="opt">RGPD</span><span class="opt">Propiedad de los datos</span><span class="opt">Supervisión humana</span>
+        <span class="opt">Tono de marca</span><span class="opt">Idioma</span><span class="opt">Seguridad</span>
+      </div>
+      <div class="lines tight"><i></i></div>
+    </div>
+  </div>
+
+  <h2 style="margin-top:3mm;"><span class="n">Bloque F</span>Objetivos 2027</h2>
+
+  <div class="q">
+    <div class="qnum">20</div>
+    <div>
+      <p class="qt">¿Cuáles son los 3 objetivos medibles para 2027? <small>Facturación, margen, ocupación, repetición, expansión, eficiencia… ¿Qué sería un éxito para ti?</small></p>
+      <div class="lines"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div class="closing">
+    <h3>Datos de contacto y demo de 20 minutos</h3>
+    <div class="grid">
+      <div><div class="f">Nombre y cargo</div><div class="v"></div></div>
+      <div><div class="f">Email</div><div class="v"></div></div>
+      <div><div class="f">Teléfono / WhatsApp</div><div class="v"></div></div>
+      <div><div class="f">Mejor franja para la demo</div><div class="v"></div></div>
+    </div>
+    <div class="consent">Autorizo el tratamiento de estos datos para preparar la propuesta de Chess AI Agency. No se comparten con terceros.</div>
+  </div>
+
+  <p class="note" style="margin-top:2.5mm; text-align:center;">
+    Gracias. Con esto podemos preparar una demo de 20 minutos centrada en lo que de verdad mueve el negocio.
+  </p>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 04 / 04</span></div>
+</section>
+
+</body>
+</html>

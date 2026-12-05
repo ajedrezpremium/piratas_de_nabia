@@ -17,12 +17,30 @@ export default function Navbar() {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-navy-900/90 backdrop-blur-md border-b border-white/10">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="text-2xl">⛵</span>
-          <span className="text-xl font-bold tracking-tight text-white">
-            Piratas de <span className="text-gold-400">Nabia</span>
-          </span>
-        </Link>
+        <div className="flex items-center gap-1">
+          <Link href="/" className="flex items-center gap-2">
+            <span className="text-2xl">⛵</span>
+            <span className="text-xl font-bold tracking-tight text-white">
+              Piratas de <span className="text-gold-400">Nabia</span>
+            </span>
+          </Link>
+
+          <Link
+            href="/login"
+            aria-label="ADMIN — Acceso al CRM"
+            title="ADMIN"
+            className="group relative ml-1 flex h-8 w-8 items-center justify-center rounded-lg border border-gold-400/25 bg-white/5 text-gold-400/80 transition-all hover:border-gold-400/70 hover:bg-gold-400/10 hover:text-gold-400"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l7 3v5.2c0 4.4-2.9 7.4-7 8.8-4.1-1.4-7-4.4-7-8.8V6l7-3z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9.5a2.2 2.2 0 100 4.4 2.2 2.2 0 000-4.4z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 13.9V16" />
+            </svg>
+            <span className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-navy-900 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-gold-400 opacity-0 shadow-lg ring-1 ring-gold-400/30 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              ADMIN
+            </span>
+          </Link>
+        </div>
 
         <div className="hidden items-center gap-6 md:flex">
           {navLinks.map((link) => (

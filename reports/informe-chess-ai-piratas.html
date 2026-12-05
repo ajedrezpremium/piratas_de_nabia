@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Informe Ejecutivo — Chess AI Agency · Piratas de Nabia</title>
+<style>
+  :root{
+    --navy:#08172a; --navy2:#0e2438; --navy3:#15334c;
+    --gold:#d4af37; --gold2:#f0d98a; --teal:#17a2a2;
+    --paper:#fbfaf7; --ink:#1b2430; --muted:#6b7785;
+    --line:#e2ddd2; --soft:#f2eee5;
+    --ok:#1e8449; --warn:#b9770e; --bad:#b03a2e;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+    color:var(--ink); background:#e9e6df; font-size:10.2pt; line-height:1.45;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  @page{ size:A4; margin:0; }
+  .sheet{
+    width:210mm; height:292mm; min-height:292mm; background:var(--paper); margin:0 auto;
+    position:relative; page-break-after:always; overflow:hidden;
+    padding:15mm 15mm 13mm;
+  }
+  .sheet:last-child{ page-break-after:auto; }
+  @media screen{ .sheet{ margin:8mm auto; box-shadow:0 6px 30px rgba(0,0,0,.14); } }
+  .footer{
+    position:absolute; left:15mm; right:15mm; bottom:8mm;
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:7.6pt; color:#9aa3ad; letter-spacing:.04em; text-transform:uppercase;
+    border-top:1px solid var(--line); padding-top:3mm;
+  }
+  .footer b{ color:var(--navy); letter-spacing:.08em; }
+
+  /* ---------- PORTADA ---------- */
+  .cover{ padding:0; background:var(--navy); color:#fff; }
+  .cover .board{
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(45deg, rgba(212,175,55,.045) 25%, transparent 25%, transparent 75%, rgba(212,175,55,.045) 75%),
+      linear-gradient(45deg, rgba(212,175,55,.045) 25%, transparent 25%, transparent 75%, rgba(212,175,55,.045) 75%);
+    background-size:26mm 26mm; background-position:0 0, 13mm 13mm;
+  }
+  .cover .glow{
+    position:absolute; width:150mm; height:150mm; border-radius:50%;
+    background:radial-gradient(circle, rgba(23,162,162,.22) 0%, transparent 65%);
+    top:-55mm; right:-45mm;
+  }
+  .cover .glow2{
+    position:absolute; width:120mm; height:120mm; border-radius:50%;
+    background:radial-gradient(circle, rgba(212,175,55,.16) 0%, transparent 65%);
+    bottom:40mm; left:-50mm;
+  }
+  .cover-inner{ position:relative; padding:18mm 18mm 0; height:292mm; display:flex; flex-direction:column; }
+  .logo{ display:flex; align-items:center; gap:4mm; }
+  .logo-mark{
+    width:13mm; height:13mm; border-radius:3mm; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(145deg, var(--gold), #a8841f); color:var(--navy);
+    font-size:23pt; line-height:1; font-family:"Segoe UI Symbol","Segoe UI",serif;
+    box-shadow:0 3mm 8mm rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.25);
+  }
+  .logo-text{ font-size:12.5pt; letter-spacing:.22em; font-weight:300; }
+  .logo-text b{ font-weight:700; color:var(--gold2); }
+  .cover .kicker{
+    margin-top:26mm; font-size:8.2pt; letter-spacing:.34em; text-transform:uppercase;
+    color:var(--gold2); font-weight:600;
+  }
+  .cover h1{
+    font-size:34pt; line-height:1.05; margin:5mm 0 0; font-weight:700; letter-spacing:-.01em;
+  }
+  .cover h1 span{ color:var(--gold); }
+  .cover .client{
+    margin-top:7mm; font-size:16pt; font-weight:600; color:#fff;
+  }
+  .cover .client small{ display:block; font-size:9pt; font-weight:400; letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.55); margin-top:1.5mm; }
+  .cover .lead{
+    margin-top:6mm; max-width:130mm; font-size:10.5pt; line-height:1.6; color:rgba(255,255,255,.78);
+  }
+  .cover .tags{ margin-top:6mm; display:flex; gap:2.5mm; flex-wrap:wrap; }
+  .cover .tags span{
+    border:1px solid rgba(255,255,255,.18); border-radius:99px; padding:1.6mm 3.4mm;
+    font-size:7.8pt; letter-spacing:.05em; color:rgba(255,255,255,.8); background:rgba(255,255,255,.04);
+  }
+  .cover .hero{
+    margin-top:auto; height:78mm; position:relative; border-top:1px solid rgba(212,175,55,.3);
+  }
+  .cover .hero img{ width:100%; height:100%; object-fit:cover; display:block; opacity:.92; }
+  .cover .hero .ov{
+    position:absolute; inset:0;
+    background:linear-gradient(to bottom, var(--navy) 0%, rgba(8,23,42,.15) 42%, rgba(8,23,42,.85) 100%);
+  }
+  .cover .hero .cap{
+    position:absolute; left:18mm; right:18mm; bottom:8mm; display:flex; justify-content:space-between; align-items:flex-end;
+    font-size:7.8pt; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.75);
+  }
+  .cover .hero .cap b{ color:var(--gold2); font-weight:600; }
+  .cover .tagline{
+    position:absolute; left:18mm; right:18mm; top:50%; transform:translateY(-50%);
+    text-align:right; font-size:11pt; font-style:italic; color:rgba(255,255,255,.42);
+  }
+
+  /* ---------- TIPOGRAFÍA ---------- */
+  .kicker{ font-size:7.8pt; letter-spacing:.24em; text-transform:uppercase; color:var(--teal); font-weight:700; }
+  h2{ font-size:21pt; line-height:1.1; margin:2mm 0 1.5mm; color:var(--navy); letter-spacing:-.01em; }
+  h2 .thin{ font-weight:300; color:var(--muted); }
+  .sub{ color:var(--muted); font-size:9.6pt; margin:0 0 5mm; max-width:160mm; }
+  h3{ font-size:11pt; margin:0 0 2mm; color:var(--navy); }
+  h4{ font-size:9pt; margin:0 0 1.5mm; color:var(--navy); text-transform:uppercase; letter-spacing:.08em; }
+  p{ margin:0 0 2.5mm; }
+  ul{ margin:0; padding-left:4.2mm; }
+  li{ margin-bottom:1.2mm; }
+  .small{ font-size:8.4pt; }
+  .muted{ color:var(--muted); }
+  .divider{ height:1px; background:var(--line); margin:5mm 0; }
+
+  /* ---------- GRIDS / CARDS ---------- */
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:5mm; }
+  .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:4mm; }
+  .grid4{ display:grid; grid-template-columns:repeat(4,1fr); gap:3.5mm; }
+  .card{ background:#fff; border:1px solid var(--line); border-radius:3mm; padding:4.5mm; }
+  .card.soft{ background:var(--soft); }
+  .card.dark{ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .card.dark h3,.card.dark h4{ color:#fff; }
+  .card.dark p{ color:rgba(255,255,255,.72); }
+
+  .metric{ background:#fff; border:1px solid var(--line); border-radius:3mm; padding:3.8mm; }
+  .metric .n{ font-size:20pt; font-weight:700; line-height:1; color:var(--navy); }
+  .metric .n.bad{ color:var(--bad); } .metric .n.warn{ color:var(--warn); } .metric .n.ok{ color:var(--ok); }
+  .metric .l{ font-size:7.6pt; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); margin-top:1.8mm; }
+  .metric .h{ font-size:8pt; color:#8b96a1; margin-top:1mm; }
+
+  .badge{ display:inline-block; font-size:7.2pt; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:1mm 2.2mm; border-radius:99px; }
+  .badge.ok{ background:#e8f5ec; color:var(--ok); }
+  .badge.warn{ background:#fdf1de; color:var(--warn); }
+  .badge.bad{ background:#fae8e5; color:var(--bad); }
+  .badge.neutral{ background:#eef1f4; color:#4b5865; }
+
+  .bar{ height:2.6mm; background:#ece8df; border-radius:99px; overflow:hidden; margin-top:2mm; }
+  .bar > i{ display:block; height:100%; border-radius:99px; }
+  .bar .g{ background:linear-gradient(90deg,#1e8449,#4caf72); }
+  .bar .a{ background:linear-gradient(90deg,#b9770e,#e0a83a); }
+  .bar .r{ background:linear-gradient(90deg,#b03a2e,#d9695c); }
+
+  table{ width:100%; border-collapse:collapse; font-size:8.4pt; }
+  th{ text-align:left; font-size:7.2pt; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); border-bottom:1.2px solid var(--navy); padding:2mm 2mm; }
+  td{ padding:1.9mm 2mm; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:last-child td{ border-bottom:none; }
+  td.num{ text-align:right; font-variant-numeric:tabular-nums; }
+  .t-right{ text-align:right; }
+
+  .callout{ border-left:3.2mm solid var(--gold); background:#fff; border-radius:0 2mm 2mm 0; padding:4mm 5mm; }
+  .callout.teal{ border-left-color:var(--teal); }
+  .callout.bad{ border-left-color:var(--bad); }
+  .callout.ok{ border-left-color:var(--ok); }
+  .callout h4{ margin-bottom:1mm; }
+
+  .checklist{ list-style:none; padding:0; margin:0; }
+  .checklist li{ position:relative; padding-left:6mm; margin-bottom:1.8mm; }
+  .checklist li::before{ content:"✓"; position:absolute; left:0; top:-.2mm; color:var(--ok); font-weight:700; }
+  .xlist{ list-style:none; padding:0; margin:0; }
+  .xlist li{ position:relative; padding-left:6mm; margin-bottom:1.8mm; }
+  .xlist li::before{ content:"×"; position:absolute; left:0; top:-.4mm; color:var(--bad); font-weight:700; font-size:11pt; }
+
+  /* ---------- ARQUITECTURA ---------- */
+  .arch{ display:grid; grid-template-columns:1fr 6mm 1.15fr 6mm 1.35fr 6mm 1.15fr 6mm 1fr; align-items:stretch; gap:0; }
+  .arch .box{ background:#fff; border:1px solid var(--line); border-radius:2.5mm; padding:3.2mm; }
+  .arch .box h4{ font-size:7.2pt; margin-bottom:1.6mm; color:var(--teal); }
+  .arch .box p{ font-size:7.8pt; margin:0; line-height:1.35; }
+  .arch .box.dark{ background:var(--navy); border-color:var(--navy); }
+  .arch .box.dark h4{ color:var(--gold2); }
+  .arch .box.dark p{ color:rgba(255,255,255,.78); }
+  .arch .arrow{ display:flex; align-items:center; justify-content:center; color:var(--gold); font-size:13pt; }
+
+  .agent{ background:#fff; border:1px solid var(--line); border-radius:3mm; padding:4mm; position:relative; overflow:hidden; }
+  .agent::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:1.4mm; background:var(--teal); }
+  .agent.gold::before{ background:var(--gold); }
+  .agent .ico{ font-size:14pt; line-height:1; margin-bottom:1.5mm; }
+  .agent h3{ font-size:10pt; margin-bottom:1mm; }
+  .agent p{ font-size:8.4pt; margin:0; color:#4f5b67; }
+  .agent .kpi{ font-size:7.4pt; color:var(--teal); font-weight:700; text-transform:uppercase; letter-spacing:.05em; margin-top:2mm; }
+
+  /* ---------- TIMELINE ---------- */
+  .timeline{ position:relative; padding-left:7mm; }
+  .timeline::before{ content:""; position:absolute; left:2mm; top:2mm; bottom:2mm; width:.8mm; background:linear-gradient(var(--teal),var(--gold)); border-radius:99px; }
+  .tl-item{ position:relative; margin-bottom:4.2mm; }
+  .tl-item::before{ content:""; position:absolute; left:-6.2mm; top:1.2mm; width:3.2mm; height:3.2mm; border-radius:50%; background:var(--paper); border:1mm solid var(--teal); }
+  .tl-item.gold::before{ border-color:var(--gold); }
+  .tl-item h4{ margin:0 0 .8mm; font-size:8.6pt; letter-spacing:.02em; }
+  .tl-item p{ margin:0; font-size:8.4pt; color:#4f5b67; }
+  .tl-item .when{ font-size:7.2pt; color:var(--teal); font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
+
+  /* ---------- PRECIO ---------- */
+  .price{ background:var(--navy); color:#fff; border-radius:4mm; padding:7mm; position:relative; overflow:hidden; }
+  .price::after{ content:"♞"; position:absolute; right:4mm; top:-10mm; font-size:80pt; color:rgba(212,175,55,.10); font-family:"Segoe UI Symbol",serif; }
+  .price .label{ font-size:7.8pt; letter-spacing:.2em; text-transform:uppercase; color:var(--gold2); }
+  .price .amount{ font-size:38pt; font-weight:700; line-height:1; margin:2mm 0 1mm; }
+  .price .amount small{ font-size:13pt; font-weight:400; color:rgba(255,255,255,.6); }
+  .price .cond{ font-size:9pt; color:rgba(255,255,255,.72); }
+  .price .ref{ margin-top:4mm; padding-top:3mm; border-top:1px solid rgba(255,255,255,.16); font-size:8.2pt; color:rgba(255,255,255,.62); }
+
+  .sig{ display:grid; grid-template-columns:1fr 1fr; gap:12mm; margin-top:10mm; }
+  .sig .line{ border-top:1px solid #9aa3ad; padding-top:2mm; font-size:8pt; color:var(--muted); }
+  .sig .line b{ display:block; color:var(--navy); font-size:9pt; }
+
+  .tag{ display:inline-block; font-size:7.4pt; padding:1mm 2.2mm; border-radius:1.2mm; background:var(--soft); color:#4b5865; margin:0 1mm 1mm 0; }
+  .team{ display:grid; grid-template-columns:repeat(6,1fr); gap:3mm; }
+  .team figure{ margin:0; text-align:center; }
+  .team img{ width:100%; aspect-ratio:1; object-fit:cover; border-radius:50%; border:2px solid #fff; box-shadow:0 1mm 3mm rgba(0,0,0,.12); }
+  .team figcaption{ font-size:6.8pt; color:var(--muted); margin-top:1.2mm; line-height:1.2; }
+  .team figcaption b{ display:block; color:var(--navy); font-size:7.4pt; }
+  .shot{ width:100%; border-radius:2.5mm; border:1px solid var(--line); display:block; }
+  .note{ font-size:7.6pt; color:#8b96a1; }
+  .two-col-list{ columns:2; column-gap:7mm; }
+  .avoid-break{ break-inside:avoid; }
+</style>
+</head>
+<body>
+
+<!-- ==================== 01 · PORTADA ==================== -->
+<section class="sheet cover">
+  <div class="board"></div>
+  <div class="glow"></div>
+  <div class="glow2"></div>
+  <div class="cover-inner">
+    <div class="logo">
+      <span class="logo-mark">♞</span>
+      <span class="logo-text">CHESS <b>AI</b> AGENCY</span>
+    </div>
+    <div style="margin-top:2.5mm;font-size:7.4pt;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.5);">Intelligent · Innovation · Executive</div>
+
+    <div class="tagline">Estrategia que mueve fichas.<br/>IA que mueve negocios.</div>
+
+    <div class="kicker">Informe ejecutivo · Diciembre 2026</div>
+    <h1>Auditoría Web 360<br/><span>+ Equipos de Agentes IA</span></h1>
+
+    <div class="client">
+      Piratas de Nabia
+      <small>Naviera oficial a Islas Cíes y Ons · Rías Baixas · Desde 1998</small>
+    </div>
+
+    <p class="lead">
+      Diagnóstico independiente de la web oficial y propuesta de un sistema digital
+      que convierte visitas en reservas: web de alto rendimiento, CRM multiempresa
+      y agentes de IA que atienden, cualifican y venden 24/7.
+    </p>
+
+    <div class="tags">
+      <span>Auditoría técnica</span>
+      <span>SEO 934 URLs</span>
+      <span>CRM + Supabase</span>
+      <span>Agentes 24/7</span>
+      <span>OpenRouter free</span>
+    </div>
+
+    <div class="hero">
+      <img src="assets/hero.jpg" alt="Islas Cíes, Rías Baixas" />
+      <div class="ov"></div>
+      <div class="cap">
+        <span><b>Islas Cíes</b> · Parque Nacional das Illas Atlánticas</span>
+        <span>CEO Roberto Páramos · 0034 607 86 92 78</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 02 · RESUMEN ==================== -->
+<section class="sheet">
+  <div class="kicker">01 · Resumen ejecutivo</div>
+  <h2>La web vende sola. <span class="thin">Pero está dejando dinero en la mesa.</span></h2>
+  <p class="sub">
+    La base SEO es sólida y la marca es fuerte. El problema no es visibilidad:
+    es velocidad, accesibilidad, cumplimiento y capacidad de respuesta. Ahí es donde
+    entra el Proyecto Web 360 + Equipos de Agentes.
+  </p>
+
+  <div class="grid4" style="margin-bottom:5mm;">
+    <div class="metric"><div class="n ok">100</div><div class="l">SEO</div><div class="h">Lighthouse · sobre 100</div></div>
+    <div class="metric"><div class="n ok">100</div><div class="l">Buenas prácticas</div><div class="h">Lighthouse · sobre 100</div></div>
+    <div class="metric"><div class="n warn">80</div><div class="l">Accesibilidad</div><div class="h">6 fallos detectados</div></div>
+    <div class="metric"><div class="n bad">4,6 s</div><div class="l">Primer pintado</div><div class="h">FCP · objetivo &lt; 1,8 s</div></div>
+  </div>
+
+  <div class="grid3" style="margin-bottom:5mm;">
+    <div class="card">
+      <h4 style="color:var(--ok)">Lo que funciona</h4>
+      <ul class="small">
+        <li>SEO técnico 100/100 y 934 URLs indexables.</li>
+        <li>HTTPS, redirecciones y canonical correctos.</li>
+        <li>Hreflang en español, inglés y portugués.</li>
+        <li>Marca con 25+ años y reserva integrada.</li>
+        <li>Reseñas y prueba social visibles.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--bad)">Lo que frena la conversión</h4>
+      <ul class="small">
+        <li>1,5 s de respuesta del servidor y 6,3 s de carga completa.</li>
+        <li>58 scripts y 12+ dominios de terceros.</li>
+        <li>68 de 87 imágenes sin texto alternativo.</li>
+        <li>4 imágenes rotas y un error JavaScript en portada.</li>
+        <li>Blog sin H1 ni meta descripción.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--warn)">Riesgo y oportunidad</h4>
+      <ul class="small">
+        <li>Sin cabeceras de seguridad (HSTS, CSP, etc.).</li>
+        <li>Sin banner de consentimiento detectado en la primera carga.</li>
+        <li>Píxeles de Google, Meta y Adform activos.</li>
+        <li>Reserva en iframes de terceros: datos que no son tuyos.</li>
+        <li>Sin formulario nativo de captación en portada.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout" style="margin-bottom:5mm;">
+    <h4>Veredicto en una frase</h4>
+    <p style="margin:0;">
+      La web <b>no tiene un problema de SEO: tiene un problema de experiencia y de respuesta</b>.
+      Cada visita que llega desde Google compite con 4,6 segundos de espera, 101 peticiones
+      y una reserva alojada en iframes ajenos. La oportunidad no es rehacer por rehacer:
+      es <b>quitar fricción, cumplir y responder en segundos, todos los días del año</b>.
+    </p>
+  </div>
+
+  <div class="grid2">
+    <div class="card dark">
+      <h4 style="color:var(--gold2)">La propuesta</h4>
+      <p class="small" style="margin-bottom:2mm;">
+        <b style="color:#fff;">Web 360 + Equipos de Agentes IA</b>: una capa de rendimiento,
+        SEO, accesibilidad y cumplimiento sobre la web, conectada a un CRM propio y a
+        cinco agentes que atienden leads, resuelven dudas, cuidan el SEO, vigilan la
+        operación y preparan el informe diario de dirección.
+      </p>
+      <p class="small" style="margin:0;">
+        Todo medido. Todo supervisado por personas. Todo en tu Supabase.
+      </p>
+    </div>
+    <div class="card soft">
+      <h4>Inversión de lanzamiento</h4>
+      <p style="margin:0 0 1mm; font-size:22pt; font-weight:700; color:var(--navy);">1.200 €</p>
+      <p class="small" style="margin:0;">
+        Sujeto a la firma del <b>Contrato V1.0</b>, valorado en
+        <b>3.000 € + IVA</b>. Incluye implementación, CRM, agentes, integraciones,
+        90 días de puesta en marcha y formación.
+      </p>
+    </div>
+  </div>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 02 / 10</span></div>
+</section>
+
+<!-- ==================== 03 · AUDITORÍA TÉCNICA ==================== -->
+<section class="sheet">
+  <div class="kicker">02 · Auditoría técnica</div>
+  <h2>Rendimiento: <span class="thin">el peaje que paga cada visitante.</span></h2>
+  <p class="sub">
+    Medición de laboratorio con Chromium el 5 de diciembre de 2026, carga en frío.
+    No se usaron datos de campo de CrUX porque la cuota pública de PageSpeed estaba limitada.
+  </p>
+
+  <div class="grid3" style="margin-bottom:5mm;">
+    <div class="card">
+      <h4>SEO</h4>
+      <div style="display:flex; align-items:baseline; gap:2mm;"><span style="font-size:24pt;font-weight:700;color:var(--ok)">100</span><span class="small muted">/ 100</span></div>
+      <div class="bar"><i class="g" style="width:100%"></i></div>
+      <p class="small muted" style="margin:2mm 0 0;">Base técnica correcta.</p>
+    </div>
+    <div class="card">
+      <h4>Buenas prácticas</h4>
+      <div style="display:flex; align-items:baseline; gap:2mm;"><span style="font-size:24pt;font-weight:700;color:var(--ok)">100</span><span class="small muted">/ 100</span></div>
+      <div class="bar"><i class="g" style="width:100%"></i></div>
+      <p class="small muted" style="margin:2mm 0 0;">Sin alertas de seguridad del navegador.</p>
+    </div>
+    <div class="card">
+      <h4>Accesibilidad</h4>
+      <div style="display:flex; align-items:baseline; gap:2mm;"><span style="font-size:24pt;font-weight:700;color:var(--warn)">80</span><span class="small muted">/ 100</span></div>
+      <div class="bar"><i class="a" style="width:80%"></i></div>
+      <p class="small muted" style="margin:2mm 0 0;">6 fallos: contraste, iframes, foco, táctil.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-bottom:2.5mm;">Métricas de carga observadas</h3>
+  <table style="margin-bottom:5mm;">
+    <thead><tr><th>Métrica</th><th>Valor</th><th>Referencia</th><th>Lectura</th></tr></thead>
+    <tbody>
+      <tr><td><b>TTFB</b> · respuesta del servidor</td><td class="num">1.544 ms</td><td class="num">&lt; 800 ms</td><td><span class="badge bad">Crítico</span></td></tr>
+      <tr><td><b>FCP</b> · primer contenido</td><td class="num">4.572 ms</td><td class="num">&lt; 1.800 ms</td><td><span class="badge bad">Crítico</span></td></tr>
+      <tr><td><b>DOMContentLoaded</b></td><td class="num">3.335 ms</td><td class="num">&lt; 2.000 ms</td><td><span class="badge warn">Mejorable</span></td></tr>
+      <tr><td><b>Load</b> · carga completa</td><td class="num">6.284 ms</td><td class="num">&lt; 3.000 ms</td><td><span class="badge bad">Crítico</span></td></tr>
+      <tr><td><b>Peticiones</b></td><td class="num">101</td><td class="num">&lt; 60</td><td><span class="badge warn">Alto</span></td></tr>
+      <tr><td><b>Scripts</b> (11 externos)</td><td class="num">58</td><td class="num">&lt; 25</td><td><span class="badge bad">Muy alto</span></td></tr>
+      <tr><td><b>Dominios de terceros</b></td><td class="num">12+</td><td class="num">&lt; 5</td><td><span class="badge bad">Muy alto</span></td></tr>
+      <tr><td><b>Nodos DOM</b></td><td class="num">1.329</td><td class="num">&lt; 1.500</td><td><span class="badge ok">Correcto</span></td></tr>
+      <tr><td><b>HTML de portada</b></td><td class="num">173 KB</td><td class="num">&lt; 100 KB</td><td><span class="badge warn">Alto</span></td></tr>
+      <tr><td><b>Altura de página</b></td><td class="num">11.600 px</td><td class="num">—</td><td><span class="badge neutral">Contenido largo</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid2">
+    <div class="card">
+      <h4>Peso que más castiga</h4>
+      <table>
+        <thead><tr><th>Recurso</th><th class="t-right">Peso</th></tr></thead>
+        <tbody>
+          <tr><td>Script de Google Tag Manager</td><td class="num">428 KB</td></tr>
+          <tr><td>CSS del tema (theme.1.css)</td><td class="num">341 KB</td></tr>
+          <tr><td>Imagen camping-2</td><td class="num">317 KB</td></tr>
+          <tr><td>Imagen grupos-2-4</td><td class="num">267 KB</td></tr>
+          <tr><td>Imagen Fiesta navideña</td><td class="num">263 KB</td></tr>
+          <tr><td>Imagen barco solidario</td><td class="num">239 KB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h4>Infraestructura observada</h4>
+      <ul class="small" style="margin-bottom:0;">
+        <li><b>HTTP/1.1</b> en la respuesta, sin HTTP/2 ni HTTP/3 visibles.</li>
+        <li>Compresión <b>gzip</b>; no se detecta Brotli.</li>
+        <li><b>Age: 0</b> y TTFB de 1,3–1,5 s en páginas clave: poca caché de CDN.</li>
+        <li>Servidor tras proxy (<i>Server: HTTPd</i>), sin cabeceras de seguridad.</li>
+        <li>WordPress + tema YOOtheme; 9 sub-sitemaps y 934 URLs.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 03 / 10</span></div>
+</section>
+
+<!-- ==================== 04 · SEO / A11Y / SEGURIDAD ==================== -->
+<section class="sheet">
+  <div class="kicker">03 · SEO, accesibilidad y cumplimiento</div>
+  <h2>La base es buena. <span class="thin">Los detalles son los que cuestan.</span></h2>
+
+  <h3 style="margin-bottom:2mm;">SEO por página (muestra de 6 URLs clave)</h3>
+  <table style="margin-bottom:4mm;">
+    <thead><tr><th>Página</th><th class="t-right">Título</th><th class="t-right">Meta desc.</th><th class="t-right">H1</th><th class="t-right">Imágenes</th><th class="t-right">Sin alt</th><th>Estado</th></tr></thead>
+    <tbody>
+      <tr><td>Portada</td><td class="num">55</td><td class="num">148</td><td class="num">1</td><td class="num">80</td><td class="num">67</td><td><span class="badge warn">Alt bajo</span></td></tr>
+      <tr><td>Islas Cíes</td><td class="num">59</td><td class="num">145</td><td class="num">1</td><td class="num">41</td><td class="num">25</td><td><span class="badge warn">Alt bajo</span></td></tr>
+      <tr><td>Isla de Ons</td><td class="num">66</td><td class="num">147</td><td class="num">1</td><td class="num">40</td><td class="num">23</td><td><span class="badge warn">Alt bajo</span></td></tr>
+      <tr><td>Comprar billetes</td><td class="num">57</td><td class="num">180</td><td class="num">1</td><td class="num">49</td><td class="num">36</td><td><span class="badge warn">Desc. larga</span></td></tr>
+      <tr><td>Empresa</td><td class="num">26</td><td class="num">107</td><td class="num">1</td><td class="num">52</td><td class="num">44</td><td><span class="badge warn">Título corto</span></td></tr>
+      <tr><td>Blog</td><td class="num">23</td><td class="num">0</td><td class="num">0</td><td class="num">62</td><td class="num">52</td><td><span class="badge bad">Sin H1 ni desc.</span></td></tr>
+    </tbody>
+  </table>
+  <p class="note" style="margin:-1mm 0 4mm;">Referencia: título 50–60 caracteres · meta descripción 120–155 · un H1 por página · alt en el 100% de imágenes informativas.</p>
+
+  <div class="grid2" style="margin-bottom:4mm;">
+    <div class="card">
+      <h4 style="color:var(--ok)">SEO que ya está bien</h4>
+      <ul class="small" style="margin-bottom:0;">
+        <li>Canonical correcto en las 6 páginas muestreadas.</li>
+        <li>Hreflang <b>es · en · pt-pt · x-default</b>.</li>
+        <li>Sitemap XML con <b>934 URLs</b> y robots.txt válido.</li>
+        <li>HTTPS y redirecciones 301 desde HTTP y sin www.</li>
+        <li>Open Graph y Twitter Card presentes.</li>
+        <li>Datos estructurados: <b>Product</b> y organización.</li>
+        <li>Las 10 URLs clave responden <b>200</b>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4 style="color:var(--bad)">Lo que hay que corregir</h4>
+      <ul class="small" style="margin-bottom:0;">
+        <li><b>Blog sin H1 ni meta descripción</b>: pierde relevancia y CTR.</li>
+        <li><b>68 de 87 imágenes sin alt</b> en portada (~78%).</li>
+        <li>Títulos demasiado cortos en Empresa y Blog.</li>
+        <li>Meta descripción de 180 caracteres en Comprar billetes.</li>
+        <li>H1 de portada con dos mensajes distintos.</li>
+        <li>Sin marcado <b>FAQ</b>, <b>Breadcrumb</b> ni <b>LocalBusiness</b> completo.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-bottom:4mm;">
+    <div class="card">
+      <h4>Accesibilidad · 6 fallos Lighthouse</h4>
+      <ul class="small" style="margin-bottom:0;">
+        <li><b>Contraste insuficiente</b> en textos sobre fondos claros.</li>
+        <li><b>3 iframes</b>, dos de <i>reservas.piratasdenabia.com</i> sin título.</li>
+        <li><b>Orden de encabezados</b> no secuencial (saltos de nivel).</li>
+        <li><b>Enlaces sin nombre discernible</b> (iconos sin aria-label).</li>
+        <li>Enlaces distinguidos <b>solo por color</b>.</li>
+        <li><b>Objetivos táctiles</b> pequeños o muy juntos en móvil.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Seguridad y cumplimiento</h4>
+      <ul class="small" style="margin-bottom:0;">
+        <li>No se observan <b>HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy ni Permissions-Policy</b>.</li>
+        <li>Sin <b>Cache-Control</b> explícito en el HTML.</li>
+        <li>Scripts de <b>Google Ads/DoubleClick, Meta, Adform, Trustindex y FareHarbor</b>.</li>
+        <li><b>No se detecta banner de consentimiento</b> en la primera carga: revisar RGPD/LSSI con asesoría legal.</li>
+        <li>Reserva en iframes de terceros: menor control y datos fuera del CRM.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout bad">
+    <h4>Prioridad legal y de confianza</h4>
+    <p style="margin:0;" class="small">
+      La combinación de <b>píxeles publicitarios activos sin consentimiento visible</b>,
+      <b>4 imágenes rotas</b> y un <b>error JavaScript en portada</b> no es solo estética:
+      afecta a la confianza del visitante y a la posición legal de la empresa.
+      Es la primera intervención del Sprint 0.
+    </p>
+  </div>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 04 / 10</span></div>
+</section>
+
+<!-- ==================== 05 · DIAGNÓSTICO ==================== -->
+<section class="sheet">
+  <div class="kicker">04 · Diagnóstico</div>
+  <h2>Dónde se escapa el dinero <span class="thin">(y cuánto cuesta arreglarlo).</span></h2>
+  <p class="sub">
+    No todo tiene el mismo retorno. Esta es la matriz de intervención:
+    impacto sobre la conversión frente a esfuerzo de implementación.
+  </p>
+
+  <table style="margin-bottom:5mm;">
+    <thead><tr><th style="width:31%">Fuga detectada</th><th style="width:34%">Efecto en el negocio</th><th>Impacto</th><th>Esfuerzo</th><th>Cuándo</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>4,6 s hasta el primer pintado</b> y 1,5 s de servidor</td>
+        <td>El visitante móvil abandona antes de ver la oferta; el anuncio se paga igual.</td>
+        <td><span class="badge bad">Muy alto</span></td>
+        <td><span class="badge warn">Medio</span></td>
+        <td>Sprint 0–1</td>
+      </tr>
+      <tr>
+        <td><b>58 scripts y 12+ terceros</b></td>
+        <td>Lastre, bloqueo del hilo principal y riesgo de privacidad.</td>
+        <td><span class="badge bad">Alto</span></td>
+        <td><span class="badge warn">Medio</span></td>
+        <td>Sprint 1</td>
+      </tr>
+      <tr>
+        <td><b>Sin formulario nativo de captación</b> en portada</td>
+        <td>El lead que no reserva se va sin dejar rastro; no entra al CRM.</td>
+        <td><span class="badge bad">Muy alto</span></td>
+        <td><span class="badge ok">Bajo</span></td>
+        <td>Sprint 0</td>
+      </tr>
+      <tr>
+        <td><b>Reserva en iframes</b> (FareHarbor + subdominio)</td>
+        <td>Datos y seguimiento en manos de terceros; fricción y abandono.</td>
+        <td><span class="badge warn">Alto</span></td>
+        <td><span class="badge bad">Alto</span></td>
+        <td>Sprint 2</td>
+      </tr>
+      <tr>
+        <td><b>68 de 87 imágenes sin alt</b></td>
+        <td>Peor accesibilidad, menos SEO de imagen y menos contexto para IA.</td>
+        <td><span class="badge warn">Medio</span></td>
+        <td><span class="badge ok">Bajo</span></td>
+        <td>Sprint 1</td>
+      </tr>
+      <tr>
+        <td><b>Blog sin H1 ni meta descripción</b></td>
+        <td>Se pierde autoridad y clics en 4 sub-sitemaps de contenido.</td>
+        <td><span class="badge warn">Medio</span></td>
+        <td><span class="badge ok">Bajo</span></td>
+        <td>Sprint 1</td>
+      </tr>
+      <tr>
+        <td><b>Sin consentimiento visible</b> + píxeles activos</td>
+        <td>Riesgo regulatorio y de reputación; posible sanción.</td>
+        <td><span class="badge bad">Muy alto</span></td>
+        <td><span class="badge ok">Bajo</span></td>
+        <td>Sprint 0</td>
+      </tr>
+      <tr>
+        <td><b>Sin respuesta 24/7</b> fuera de horario</td>
+        <td>El lead de noche o fin de semana se enfría o se va a la competencia.</td>
+        <td><span class="badge bad">Muy alto</span></td>
+        <td><span class="badge warn">Medio</span></td>
+        <td>Sprint 2</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="grid2" style="margin-bottom:5mm;">
+    <div class="card soft">
+      <h4>El embudo actual, en simple</h4>
+      <div style="display:flex; align-items:center; gap:2mm; flex-wrap:wrap; font-size:8.4pt; margin-top:2mm;">
+        <span class="tag">Google / Ads</span><span style="color:var(--gold)">→</span>
+        <span class="tag">Web lenta</span><span style="color:var(--gold)">→</span>
+        <span class="tag">Iframe de reserva</span><span style="color:var(--gold)">→</span>
+        <span class="tag">Teléfono / mostrador</span>
+      </div>
+      <p class="small" style="margin:3mm 0 0;">
+        Cada flecha pierde gente. Y lo que no reserva <b>no queda registrado en ningún CRM</b>.
+        El equipo comercial empieza el día sin saber a quién llamar.
+      </p>
+    </div>
+    <div class="card">
+      <h4>El embudo con Web 360</h4>
+      <div style="display:flex; align-items:center; gap:2mm; flex-wrap:wrap; font-size:8.4pt; margin-top:2mm;">
+        <span class="tag" style="background:#e8f5ec;color:var(--ok)">Google / Ads</span><span style="color:var(--gold)">→</span>
+        <span class="tag" style="background:#e8f5ec;color:var(--ok)">Web rápida</span><span style="color:var(--gold)">→</span>
+        <span class="tag" style="background:#e8f5ec;color:var(--ok)">Lead + CRM</span><span style="color:var(--gold)">→</span>
+        <span class="tag" style="background:#e8f5ec;color:var(--ok)">Agente 24/7</span><span style="color:var(--gold)">→</span>
+        <span class="tag" style="background:#e8f5ec;color:var(--ok)">Reserva</span>
+      </div>
+      <p class="small" style="margin:3mm 0 0;">
+        Cada lead entra en Supabase, se etiqueta por ruta e idioma, se responde en
+        segundos y se convierte en tarea para el equipo si hace falta. <b>Nada se pierde.</b>
+      </p>
+    </div>
+  </div>
+
+  <div class="callout teal">
+    <h4>La oportunidad real</h4>
+    <p style="margin:0;" class="small">
+      Piratas de Nabia no necesita más tráfico: necesita <b>convertir mejor el que ya tiene</b>
+      y <b>responder cuando el cliente está caliente</b>. Con 934 URLs, marca consolidada y
+      reserva directa, una mejora de velocidad + captación + respuesta 24/7 impacta
+      directamente en ingresos, sin depender de subir el presupuesto de publicidad.
+    </p>
+  </div>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 05 / 10</span></div>
+</section>
+
+<!-- ==================== 06 · PROPUESTA ==================== -->
+<section class="sheet">
+  <div class="kicker">05 · La propuesta</div>
+  <h2>Web 360 <span class="thin">+ Equipos de Agentes IA.</span></h2>
+  <p class="sub">
+    Una capa de rendimiento y cumplimiento sobre la web, un CRM propio y cinco agentes
+    especializados que trabajan en cadena. Personas deciden; agentes ejecutan.
+  </p>
+
+  <div class="arch" style="margin-bottom:6mm;">
+    <div class="box">
+      <h4>Canales</h4>
+      <p>Web<br/>Email<br/>WhatsApp<br/>Teléfono<br/>Reservas</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box dark">
+      <h4>Orquestador</h4>
+      <p>Router de intención, contexto de cliente, reglas de negocio y <b>guardrails</b>. Decide qué agente actúa y cuándo escala a una persona.</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box">
+      <h4>Cadena LLM</h4>
+      <p><b>OpenRouter free</b> (rotación de modelos) → Groq → Gemini → Cohere → Cloudflare → OVH. Si un proveedor falla, el siguiente responde.</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box">
+      <h4>Herramientas</h4>
+      <p>CRM Supabase<br/>Reservas<br/>Email<br/>Calendario<br/>Documentos</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box dark">
+      <h4>Salidas</h4>
+      <p>Respuesta 24/7<br/>Lead cualificado<br/>Tarea CRM<br/>Alerta humana<br/>Informe diario</p>
+    </div>
+  </div>
+
+  <div class="grid2" style="gap:4mm; margin-bottom:4mm;">
+    <div class="agent">
+      <div class="ico">♞</div>
+      <h3>Agente Comercial 24/7</h3>
+      <p>Responde leads de web, email y WhatsApp, pregunta ruta, fecha, personas e idioma, propone alternativas y agenda seguimiento. Nunca deja un lead sin primera respuesta.</p>
+      <div class="kpi">KPI · primera respuesta &lt; 60 s</div>
+    </div>
+    <div class="agent">
+      <div class="ico">⚓</div>
+      <h3>Agente Atención al Cliente</h3>
+      <p>Resuelve horarios, tarifas, equipaje, accesibilidad, mascotas, cancelaciones y cambios. Escala a humano cuando hay conflicto, reclamación o caso sensible.</p>
+      <div class="kpi">KPI · &gt; 70% consultas resueltas sin humano</div>
+    </div>
+    <div class="agent gold">
+      <div class="ico">✦</div>
+      <h3>Agente SEO y Contenido</h3>
+      <p>Audita las 934 URLs, propone títulos y meta descripciones, genera alt text, esquemas FAQ/Breadcrumb y briefs de blog alineados con las rutas que venden.</p>
+      <div class="kpi">KPI · 100% URLs con metadatos y alt</div>
+    </div>
+    <div class="agent gold">
+      <div class="ico">◷</div>
+      <h3>Agente Operaciones y Reservas</h3>
+      <p>Resume ocupación, incidencias y previsión; avisa de grupos, eventos y picos de demanda; prepara el parte diario para el equipo de tierra y tripulación.</p>
+      <div class="kpi">KPI · parte diario antes de las 08:00</div>
+    </div>
+    <div class="agent" style="grid-column:1 / -1;">
+      <div class="ico">▤</div>
+      <h3>Agente Dirección y BI</h3>
+      <p>Entrega cada mañana el panel de María Jesús: leads nuevos, pipeline abierto, reservas confirmadas, tareas vencidas, rutas más demandadas y alertas. Todo en lenguaje claro, con el detalle a un clic en el CRM.</p>
+      <div class="kpi">KPI · decisión diaria en menos de 5 minutos</div>
+    </div>
+  </div>
+
+  <div class="callout ok">
+    <h4>Principio de diseño: humano en el mando</h4>
+    <p style="margin:0;" class="small">
+      Los agentes <b>no inventan precios ni disponibilidad</b>: consultan datos reales y,
+      si no están seguros, escalan. Toda conversación queda registrada. Ninguna decisión
+      con efecto legal o económico se toma sin validación humana.
+    </p>
+  </div>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 06 / 10</span></div>
+</section>
+
+<!-- ==================== 07 · YA ENTREGADO + LLM ==================== -->
+<section class="sheet">
+  <div class="kicker">06 · Estado del proyecto</div>
+  <h2>Esto ya está construido <span class="thin">y funcionando.</span></h2>
+  <p class="sub">
+    La nueva propiedad digital está desplegada en producción y el CRM opera con datos
+    reales en Supabase. No es un mockup: es la base sobre la que se montan los agentes.
+  </p>
+
+  <div class="grid2" style="margin-bottom:4mm; align-items:start;">
+    <div>
+      <img class="shot" src="assets/nueva-web.png" alt="Nueva web de Piratas de Nabia" />
+      <p class="note" style="margin-top:1.5mm;">Nueva web en producción · piratas-de-nabia.vercel.app</p>
+    </div>
+    <div class="card" style="height:100%;">
+      <h4>Entregado y verificado</h4>
+      <ul class="checklist small" style="margin-bottom:2mm;">
+        <li><b>Web nueva</b> Next.js 15, portada de Cíes y diseño azul de alto contraste.</li>
+        <li><b>SEO</b>: título, descripción, Open Graph, canonical, hreflang, robots y sitemap.</li>
+        <li><b>Favicon</b> propio y experiencia móvil.</li>
+        <li><b>Equipo real</b> con fotos y roles enlazados a la web oficial.</li>
+        <li><b>Formulario de presupuesto</b> que crea el lead en Supabase.</li>
+        <li><b>CRM V2</b>: login, roles, multiempresa y tiempo real.</li>
+        <li><b>Panel “Mi día”</b>: leads, tareas, pipeline, vencidas y reservas.</li>
+        <li><b>Cambio de contraseña</b> y sesión protegida.</li>
+      </ul>
+      <div class="divider" style="margin:3mm 0;"></div>
+      <p class="small" style="margin:0;">
+        <b>Supabase:</b> esquema ejecutado con <i>“Success. No rows returned”</i>.
+        RLS activo, RPC <code>create_lead</code> y Realtime en tareas, leads y contactos.
+      </p>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-bottom:4mm;">
+    <div class="card dark">
+      <h4 style="color:var(--gold2)">Cadena LLM incorporada</h4>
+      <p class="small" style="margin-bottom:2.5mm;">
+        Nuevas claves unidas en cadena para que el servicio no dependa de un solo proveedor:
+      </p>
+      <p style="font-size:8.6pt; line-height:1.7; margin:0; color:rgba(255,255,255,.85);">
+        <b style="color:#fff;">OpenRouter</b> (4 modelos <code>:free</code> en rotación)
+        <span style="color:var(--gold)">→</span>
+        <b style="color:#fff;">Groq</b> (gpt-oss-120b)
+        <span style="color:var(--gold)">→</span>
+        <b style="color:#fff;">Gemini 2.5 Flash</b>
+        <span style="color:var(--gold)">→</span>
+        Cohere <span style="color:var(--gold)">→</span> Cloudflare <span style="color:var(--gold)">→</span> OVH
+      </p>
+      <p class="small" style="margin:3mm 0 0; color:rgba(255,255,255,.62);">
+        Timeout de 30 s por intento y fallback automático. Si un modelo gratuito está
+        saturado, el sistema prueba el siguiente sin que el cliente lo note.
+      </p>
+    </div>
+    <div class="card">
+      <h4>Realidad de los modelos gratuitos</h4>
+      <p class="small" style="margin-bottom:2mm;">
+        Los modelos <code>:free</code> son perfectos para lanzar y validar con coste cero,
+        pero tienen límites (por ejemplo, ~50 peticiones/día en OpenRouter free).
+      </p>
+      <p class="small" style="margin-bottom:2mm;">
+        Para un <b>24/7 con volumen real</b> recomendamos:
+      </p>
+      <ul class="small" style="margin-bottom:0;">
+        <li>Mantener la cadena gratuita como primera línea.</li>
+        <li>Añadir un pequeño saldo de respaldo en OpenRouter/Groq.</li>
+        <li>Monitorizar tasa de fallback y coste por conversación.</li>
+        <li>Presupuesto de IA separado y transparente.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-bottom:2mm;">El equipo real, ya en la web</h3>
+  <div class="team" style="margin-bottom:3mm;">
+    <figure><img src="../public/images/equipo/susi.jpg" alt="Susi, gerente"/><figcaption><b>Susi</b>Gerente</figcaption></figure>
+    <figure><img src="../public/images/equipo/patri.jpg" alt="Patri, ventas"/><figcaption><b>Patri</b>Ventas</figcaption></figure>
+    <figure><img src="../public/images/equipo/andrea.jpg" alt="Andrea, reservas"/><figcaption><b>Andrea</b>Reservas</figcaption></figure>
+    <figure><img src="../public/images/equipo/liah.jpg" alt="Liah, atención al cliente"/><figcaption><b>Liah</b>Atención</figcaption></figure>
+    <figure><img src="../public/images/equipo/laura-comunicacion.jpg" alt="Laura, comunicación"/><figcaption><b>Laura</b>Comunicación</figcaption></figure>
+    <figure><img src="../public/images/equipo/paulino.jpg" alt="Paulino, comercial"/><figcaption><b>Paulino</b>Comercial</figcaption></figure>
+  </div>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 07 / 10</span></div>
+</section>
+
+<!-- ==================== 08 · ROADMAP ==================== -->
+<section class="sheet">
+  <div class="kicker">07 · Plan de ejecución</div>
+  <h2>90 días para pasar de web <span class="thin">a sistema comercial.</span></h2>
+  <p class="sub">
+    Tres sprints con entregables cerrados. Cada viernes hay demo y cada lunes,
+    un informe de avance con métricas antes/después.
+  </p>
+
+  <div class="grid2" style="gap:7mm;">
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="when">Semana 1 · Sprint 0</div>
+        <h4>Bases y quick wins</h4>
+        <p>Auditoría cerrada, consentimiento, analítica, formulario de captación, imágenes rotas, error JS, cabeceras de seguridad y baseline de métricas.</p>
+      </div>
+      <div class="tl-item">
+        <div class="when">Semanas 2–4 · Sprint 1</div>
+        <h4>Velocidad, SEO y accesibilidad</h4>
+        <p>TTFB y FCP, reducción de scripts, CSS crítico, imágenes optimizadas, alt text, metadatos de las 934 URLs, blog, iframes con título y contraste.</p>
+      </div>
+      <div class="tl-item gold">
+        <div class="when">Semanas 5–8 · Sprint 2</div>
+        <h4>CRM y agentes comerciales</h4>
+        <p>Agente Comercial 24/7, Agente de Atención, conexión con WhatsApp/email, cualificación, tareas automáticas y escalado humano.</p>
+      </div>
+      <div class="tl-item gold">
+        <div class="when">Semanas 9–12 · Sprint 3</div>
+        <h4>Contenido, operación y dirección</h4>
+        <p>Agente SEO, Agente de Operaciones, Agente BI, panel diario, formación del equipo, documentación y paso a soporte.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:4mm;">
+        <h4>KPIs de éxito a 90 días</h4>
+        <table>
+          <thead><tr><th>Métrica</th><th class="t-right">Hoy</th><th class="t-right">Objetivo</th></tr></thead>
+          <tbody>
+            <tr><td>TTFB</td><td class="num">1.544 ms</td><td class="num">&lt; 800 ms</td></tr>
+            <tr><td>FCP</td><td class="num">4,6 s</td><td class="num">&lt; 1,8 s</td></tr>
+            <tr><td>Accesibilidad</td><td class="num">80</td><td class="num">≥ 95</td></tr>
+            <tr><td>Imágenes con alt</td><td class="num">22%</td><td class="num">100%</td></tr>
+            <tr><td>Leads con respuesta</td><td class="num">Manual</td><td class="num">&lt; 60 s · 24/7</td></tr>
+            <tr><td>Leads en CRM</td><td class="num">Parcial</td><td class="num">100%</td></tr>
+            <tr><td>Informe de dirección</td><td class="num">Manual</td><td class="num">Diario 08:00</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card soft">
+        <h4>Qué recibe María Jesús</h4>
+        <ul class="small" style="margin-bottom:0;">
+          <li>Un panel único, claro, en español.</li>
+          <li>El parte diario antes de empezar.</li>
+          <li>Alertas de leads fríos y tareas vencidas.</li>
+          <li>Trazabilidad de cada conversación.</li>
+          <li>Un equipo que no se va de vacaciones.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="grid3">
+    <div class="metric"><div class="n ok">0</div><div class="l">Leads sin primera respuesta</div><div class="h">Objetivo de operación</div></div>
+    <div class="metric"><div class="n ok">24/7</div><div class="l">Cobertura comercial</div><div class="h">Incluye festivos</div></div>
+    <div class="metric"><div class="n ok">1</div><div class="l">Fuente de verdad</div><div class="h">Supabase + CRM</div></div>
+  </div>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 08 / 10</span></div>
+</section>
+
+<!-- ==================== 09 · INVERSIÓN ==================== -->
+<section class="sheet">
+  <div class="kicker">08 · Inversión y condiciones</div>
+  <h2>Una decisión simple. <span class="thin">Un sistema que trabaja todos los días.</span></h2>
+
+  <div class="grid2" style="gap:6mm; margin-bottom:5mm; align-items:stretch;">
+    <div class="price">
+      <div class="label">Precio de lanzamiento</div>
+      <div class="amount">1.200 <small>€</small></div>
+      <div class="cond">Sujeto a la firma del <b style="color:#fff;">Contrato V1.0</b></div>
+      <div class="ref">Valor de referencia del Contrato V1.0: <b style="color:#fff;">3.000 € + IVA</b></div>
+    </div>
+
+    <div class="card">
+      <h4>Qué incluye</h4>
+      <ul class="checklist small" style="margin-bottom:0;">
+        <li>Auditoría Web 360 y plan de acción priorizado.</li>
+        <li>Implementación de rendimiento, SEO y accesibilidad.</li>
+        <li>CRM multiempresa con login, roles y tiempo real.</li>
+        <li>Formulario de captación y conexión con Supabase.</li>
+        <li>5 agentes IA y orquestador con guardrails.</li>
+        <li>Cadena LLM con OpenRouter free + refuerzos.</li>
+        <li>Integraciones de email, WhatsApp y reservas.</li>
+        <li>90 días de puesta en marcha y formación.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid2" style="gap:6mm; margin-bottom:5mm;">
+    <div class="card">
+      <h4>No incluido</h4>
+      <ul class="xlist small" style="margin-bottom:0;">
+        <li>Inversión publicitaria (Google, Meta, etc.).</li>
+        <li>Licencias de terceros no contempladas en el alcance.</li>
+        <li>Consumo de APIs de pago más allá de la capa gratuita.</li>
+        <li>Desarrollo de funcionalidades fuera del Contrato V1.0.</li>
+      </ul>
+    </div>
+    <div class="card soft">
+      <h4>Condiciones</h4>
+      <ul class="small" style="margin-bottom:0;">
+        <li>La firma del <b>Contrato V1.0</b> es condición previa al inicio.</li>
+        <li>Alcance, hitos y forma de pago se detallan en el contrato.</li>
+        <li>Confidencialidad y propiedad de los datos para Piratas de Nabia.</li>
+        <li>Los datos viven en tu Supabase; sin dependencia de caja negra.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-bottom:2mm;">Siguientes pasos</h3>
+  <div class="grid4" style="margin-bottom:6mm;">
+    <div class="card" style="padding:3.5mm;"><h4 style="color:var(--teal)">01</h4><p class="small" style="margin:0;">Validar alcance y prioridades con María Jesús.</p></div>
+    <div class="card" style="padding:3.5mm;"><h4 style="color:var(--teal)">02</h4><p class="small" style="margin:0;">Firmar el Contrato V1.0 y confirmar el calendario.</p></div>
+    <div class="card" style="padding:3.5mm;"><h4 style="color:var(--teal)">03</h4><p class="small" style="margin:0;">Kickoff en 48 h y baseline de métricas.</p></div>
+    <div class="card" style="padding:3.5mm;"><h4 style="color:var(--teal)">04</h4><p class="small" style="margin:0;">Sprint 0 y primeras mejoras en producción.</p></div>
+  </div>
+
+  <div class="callout" style="margin-bottom:4mm;">
+    <h4>Compromiso Chess AI Agency</h4>
+    <p style="margin:0;" class="small">
+      Si en los primeros 30 días no se alcanzan los objetivos técnicos acordados en el
+      Sprint 0, <b>se revisa el plan sin coste adicional</b>. Trabajamos con métricas,
+      no con promesas.
+    </p>
+  </div>
+
+  <div class="sig">
+    <div class="line"><b>Chess AI Agency</b>Por la parte prestadora</div>
+    <div class="line"><b>Piratas de Nabia</b>María Jesús Acuña · Administradora</div>
+  </div>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 09 / 10</span></div>
+</section>
+
+<!-- ==================== 10 · ANEXO ==================== -->
+<section class="sheet">
+  <div class="kicker">09 · Anexo</div>
+  <h2>Metodología, evidencia <span class="thin">y límites del informe.</span></h2>
+
+  <div class="grid2" style="gap:6mm; margin-bottom:5mm;">
+    <div class="card">
+      <h4>Cómo se ha auditado</h4>
+      <ul class="small" style="margin-bottom:0;">
+        <li><b>Lighthouse</b> en Chromium sobre la portada.</li>
+        <li><b>Navigation Timing</b> y recursos reales del navegador.</li>
+        <li>Inspección de <b>DOM, imágenes, iframes y scripts</b>.</li>
+        <li>Cabeceras HTTP y comprobación de <b>HTTPS/redirecciones</b>.</li>
+        <li><b>robots.txt</b>, <b>sitemap_index.xml</b> y 9 sub-sitemaps.</li>
+        <li>Muestreo manual de 6 URLs clave y 10 URLs de negocio.</li>
+        <li>Revisión de <b>Open Graph, hreflang y datos estructurados</b>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Evidencia principal</h4>
+      <table>
+        <tbody>
+          <tr><td>Lighthouse SEO</td><td class="num">100 / 100</td></tr>
+          <tr><td>Lighthouse Best Practices</td><td class="num">100 / 100</td></tr>
+          <tr><td>Lighthouse Accessibility</td><td class="num">80 / 100</td></tr>
+          <tr><td>URLs en sitemap</td><td class="num">934</td></tr>
+          <tr><td>Imágenes sin alt (portada)</td><td class="num">68 / 87</td></tr>
+          <tr><td>Imágenes rotas</td><td class="num">4</td></tr>
+          <tr><td>Iframes sin título</td><td class="num">2 / 3</td></tr>
+          <tr><td>Error JS en portada</td><td class="num">1</td></tr>
+          <tr><td>Cabeceras de seguridad</td><td class="num">0 detectadas</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid2" style="gap:6mm; margin-bottom:5mm;">
+    <div class="card soft">
+      <h4>Límites</h4>
+      <ul class="small" style="margin-bottom:0;">
+        <li>Datos de <b>laboratorio</b>, no de campo (CrUX no disponible por cuota).</li>
+        <li>Una medición en frío; la red y el dispositivo influyen.</li>
+        <li>No es una auditoría legal ni una prueba de intrusión.</li>
+        <li>El análisis de consentimiento requiere revisión jurídica.</li>
+        <li>Los datos de negocio citados son de la web pública.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Stack propuesto</h4>
+      <div style="margin-top:1mm;">
+        <span class="tag">Next.js 15</span><span class="tag">React</span><span class="tag">Tailwind</span>
+        <span class="tag">Supabase</span><span class="tag">Postgres + RLS</span><span class="tag">Realtime</span>
+        <span class="tag">OpenRouter</span><span class="tag">Groq</span><span class="tag">Gemini</span>
+        <span class="tag">Vercel</span><span class="tag">WhatsApp API</span><span class="tag">FareHarbor</span>
+      </div>
+      <p class="small" style="margin:3mm 0 0;">
+        Arquitectura modular: se puede sustituir cualquier pieza sin rehacer el sistema.
+        Los datos y el CRM son tuyos desde el día uno.
+      </p>
+    </div>
+  </div>
+
+  <div class="card dark" style="text-align:center; padding:7mm;">
+    <div class="logo" style="justify-content:center; margin-bottom:3mm;">
+      <span class="logo-mark" style="width:11mm;height:11mm;font-size:19pt;">♞</span>
+      <span class="logo-text" style="font-size:11pt;">CHESS <b>AI</b> AGENCY</span>
+    </div>
+    <p style="font-size:10pt; font-style:italic; color:var(--gold2); margin:0 0 1.5mm;">
+      Estrategia que mueve fichas. IA que mueve negocios.
+    </p>
+    <p class="small" style="margin:0 0 1.2mm; color:rgba(255,255,255,.78);">
+      Intelligent · Innovation · Executive · CEO Roberto Páramos · 0034 607 86 92 78
+    </p>
+    <p class="small" style="margin:0; color:rgba(255,255,255,.6);">
+      Informe confidencial preparado para Piratas de Nabia · 5 de diciembre de 2026
+    </p>
+  </div>
+
+  <div class="footer"><span><b>Chess AI Agency</b> · Intelligent · Innovation · Executive</span><span>CEO Roberto Páramos · 0034 607 86 92 78 · 10 / 10</span></div>
+</section>
+
+</body>
+</html>
