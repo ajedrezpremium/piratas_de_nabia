@@ -7,3 +7,5 @@ next-env.d.ts
 .vercel
 
 reports/preview/
+
+reports/*.eml
